@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cultural Musings Analytics Workspace</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:13px "Segoe UI",Arial,sans-serif;background:#e9ecef;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+#tb{background:#b10000;color:#fff;text-align:center;padding:9px;font-weight:600;position:relative;letter-spacing:.5px}
+#st{position:absolute;right:12px;top:10px;font-size:11px;font-weight:400}
+#tabs{display:flex;background:#f1f1f1;border-bottom:1px solid #c5c5c5}
+#tabs button{border:0;background:none;padding:9px 18px;cursor:pointer;font-size:13px}
+#tabs button.on{background:#fff;border:1px solid #c5c5c5;border-bottom:0;margin-bottom:-1px;color:#b10000;font-weight:600}
+.rb{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 10px;background:#fafafa;border-bottom:1px solid #ccc;align-items:center}
+.rb .g{display:flex;gap:4px;align-items:center;padding-right:12px;border-right:1px solid #ddd}
+.rb button,.rb select,.rb input{padding:5px 9px;border:1px solid #bbb;background:#f4f4f4;border-radius:3px;cursor:pointer;font-size:12px}
+.rb button:hover{background:#ffe9e9}
+.rb button.pri{background:#b10000;color:#fff;border-color:#8a0000}
+.v{display:none;flex:1;min-height:0;flex-direction:column}.v.on{display:flex}
+.row{display:flex;flex:1;min-height:0}
+.scroll{flex:1;overflow:auto;padding:14px}
+#ed{width:794px;max-width:100%;min-height:1050px;margin:0 auto;background:#fff;padding:72px;font:12pt/1.5 Georgia,"Times New Roman",serif;box-shadow:0 1px 6px #0003;outline:none}
+#ed p{text-align:justify;margin:0 0 10pt}
+#ed h1{font-size:20pt;text-align:center;margin:0 0 14pt}
+#ed h2{font-size:16pt;margin:14pt 0 8pt}
+#ed h3{font-size:13pt;margin:12pt 0 6pt}
+#ed .ref{font-size:10.5pt;text-align:left;padding-left:1.5em;text-indent:-1.5em}
+#ed table{border-collapse:collapse;width:100%;margin:8pt 0}
+#ed td,#ed th{border:1px solid #888;padding:4px 8px}
+#rp{width:340px;background:#fff;border-left:1px solid #ccc;overflow:auto;padding:14px;display:none}
+#rp h3{margin:0 0 8px;color:#b10000}
+.bar{height:10px;background:#ddd;border-radius:5px;overflow:hidden;margin:6px 0 12px}.bar i{display:block;height:100%;background:#b10000}
+.hit{border-left:3px solid #b10000;padding:4px 8px;margin:6px 0;background:#fff4f4}
+.ok{border-left:3px solid #2a7a2a;padding:4px 8px;margin:6px 0;background:#f2fbf2}
+#sg{border-collapse:collapse}#sg td,#sg th{border:1px solid #d4d4d4;padding:0}
+#sg th{background:#eee;font-weight:400;padding:3px 6px;position:sticky;top:0}
+#sg input{border:0;width:92px;padding:4px 6px;font:13px Calibri,Arial,sans-serif;outline:0;background:transparent}
+#sg input:focus{outline:2px solid #217346}
+.ppt{display:flex;flex:1;min-height:0}
+#th{width:200px;background:#eee;padding:12px;overflow:auto}
+.thumb{height:100px;background:#fff;border:2px solid #aaa;margin-bottom:10px;padding:6px;font-size:10px;overflow:hidden;cursor:pointer}
+.thumb.on{border-color:#b10000}
+#cv{flex:1;display:flex;align-items:center;justify-content:center;background:#f5f5f5;padding:14px;overflow:auto}
+.slide{width:960px;height:540px;background:#fff;border:1px solid #bbb;padding:48px 64px;box-shadow:0 1px 6px #0003;flex:none}
+.slide h2{margin:0 0 24px;font-size:40px;color:#b10000;border-bottom:3px solid #b10000;padding-bottom:10px;outline:0}
+.slide div{font-size:26px;line-height:1.5;outline:0;white-space:pre-wrap}
+.srch{display:flex;gap:8px;padding:12px;background:#fff;border-bottom:1px solid #ddd}
+.srch input[type=text]{flex:1;padding:9px;font-size:14px}
+.res{background:#fff;border:1px solid #ddd;padding:10px 12px;margin-bottom:8px}
+.res a{color:#0b5cad;font-weight:600;text-decoration:none}.res small{color:#555;display:block;margin:3px 0 6px}
+.res button{font-size:11px;padding:3px 8px;margin-right:4px;cursor:pointer}
+.rt{display:flex;gap:2px;padding:4px 8px 0;background:#f1f1f1;border-bottom:1px solid #ccc}
+.rt button{border:1px solid transparent;border-bottom:0;background:none;padding:5px 14px;cursor:pointer;font-size:12px}
+.rt button:first-child{background:#b10000;color:#fff}
+.rt button.on:not(:first-child){background:#fafafa;border-color:#ccc;color:#b10000;font-weight:600}
+.rb.h{display:none}.rb label{display:flex;gap:4px;align-items:center;font-size:12px}
+.slide{position:relative;background:var(--bg,#fff);color:var(--tx,#222)}.slide h2{color:var(--ac,#b10000);border-color:var(--ac,#b10000)}
+.ng td,.ng th{border-color:transparent!important}
+</style>
+</head>
+<body>
+<div id="tb">CULTURAL MUSINGS ANALYTICS WORKSPACE <span id="st"></span></div>
+<div id="tabs">
+<button data-v="word" class="on">Word Studio</button><button data-v="excel">Excel Studio</button><button data-v="ppt">PowerPoint Studio</button><button data-v="res">Research Studio</button>
+</div>
+
+<!-- WORD -->
+<div class="v on" id="v-word">
+<div class="rb">
+<div class="g"><select id="blk"><option value="p">Normal</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option></select></div>
+<div class="g"><button data-c="bold"><b>B</b></button><button data-c="italic"><i>I</i></button><button data-c="underline"><u>U</u></button></div>
+<div class="g"><button data-c="justifyLeft">Left</button><button data-c="justifyCenter">Center</button><button data-c="justifyRight">Right</button><button data-c="justifyFull">Justify</button></div>
+<div class="g"><button data-c="insertUnorderedList">• List</button><button data-c="insertOrderedList">1. List</button><button id="tbl">Table</button></div>
+<div class="g"><button class="pri" id="aa">Auto-Align</button><button class="pri" id="oc">Originality Check</button></div>
+<div class="g"><button id="wsave">Save to Library</button><button id="wexp">Export .doc</button><button id="wprint">Print / PDF</button></div>
+</div>
+<div class="row"><div class="scroll"><div id="ed" contenteditable="true"><h1>Document Title</h1><p>Start writing...</p></div></div>
+<div id="rp"></div></div>
+</div>
+
+<!-- EXCEL -->
+<div class="v" id="v-excel">
+<div class="rb">
+<div class="g"><span>Formula bar:</span><input id="fb" style="width:360px" placeholder="=SUM(A1:A5)  AVERAGE  MIN  MAX  COUNT"></div>
+<div class="g"><button class="pri" id="xaa">Auto-Align</button></div>
+<div class="g"><button id="xcsv">Export .csv</button><button id="xxls">Export .xls</button><button id="xclr">Clear</button></div>
+</div>
+<div class="scroll" style="background:#fff"><table id="sg"></table></div>
+</div>
+
+<!-- POWERPOINT -->
+<div class="v" id="v-ppt">
+<div class="rb">
+<div class="g"><button id="pnew">New Slide</button><button id="pdel">Delete Slide</button></div>
+<div class="g"><button class="pri" id="paa">Auto-Align</button><button id="pshow">Present</button></div>
+<div class="g"><button id="pexp">Export Slideshow (.html)</button><button id="pprint">Print / PDF</button></div>
+</div>
+<div class="ppt"><div id="th"></div><div id="cv"><div class="slide"><h2 contenteditable id="pt"></h2><div contenteditable id="pb"></div></div></div></div>
+</div>
+
+<!-- RESEARCH -->
+<div class="v" id="v-res">
+<div class="srch">
+<input type="text" id="q" placeholder="Search... works offline on your Library, online on Wikipedia, OpenAlex, Crossref (no API keys)">
+<select id="src"><option value="lib">Library (offline)</option><option value="wiki">Wikipedia (online)</option><option value="oa">OpenAlex papers (online)</option><option value="cr">Crossref papers (online)</option></select>
+<button class="pri" id="go" style="padding:8px 16px;background:#b10000;color:#fff;border:0;cursor:pointer">Search</button>
+</div>
+<div class="rb"><div class="g"><button id="note">Add Note to Library</button><label>Import .txt/.html/.md to Library <input type="file" id="imp" multiple accept=".txt,.html,.htm,.md"></label></div></div>
+<div class="scroll" id="out"></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){alert('Storage full: export or delete Library items.')}}};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dl=(name,data,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click()};
+const net=()=>{$('#st').textContent=navigator.onLine?'● Online':'○ Offline (local mode)'};
+addEventListener('online',net);addEventListener('offline',net);net();
+
+/* tabs */
+$$('#tabs button').forEach(b=>b.onclick=()=>{$$('#tabs button').forEach(x=>x.classList.toggle('on',x===b));$$('.v').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v))});
+$$('.rb').forEach(r=>r.addEventListener('mousedown',e=>{if(e.target.tagName==='BUTTON')e.preventDefault()}));
+
+/* ================= WORD ================= */
+const ed=$('#ed');let lastRange=null,refs=LS.get('refs',[]);
+ed.innerHTML=LS.get('word',ed.innerHTML);
+const keep=()=>{const s=getSelection();if(s.rangeCount&&ed.contains(s.anchorNode))lastRange=s.getRangeAt(0)};
+['keyup','mouseup','blur'].forEach(e=>ed.addEventListener(e,keep));
+ed.addEventListener('input',()=>LS.set('word',ed.innerHTML));
+const fmt=(c,v)=>{ed.focus();document.execCommand(c,false,v||null);LS.set('word',ed.innerHTML)};
+$$('[data-c]').forEach(b=>b.onclick=()=>fmt(b.dataset.c));
+$('#blk').onchange=e=>fmt('formatBlock','<'+e.target.value+'>');
+$('#tbl').onclick=()=>fmt('insertHTML','<table><tr><th>Heading</th><th>Heading</th><th>Heading</th></tr><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr><tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></table><p></p>');
+
+function autoAlign(){
+  ed.querySelectorAll('div').forEach(d=>{const p=document.createElement('p');p.innerHTML=d.innerHTML;d.replaceWith(p)});
+  ed.querySelectorAll('font,span').forEach(e=>e.replaceWith(...e.childNodes));
+  ed.querySelectorAll('[style],[align],[face],[size]').forEach(e=>['style','align','face','size'].forEach(a=>e.removeAttribute(a)));
+  const w=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())n.nodeValue=n.nodeValue.replace(/[ \t\u00a0]{2,}/g,' ').replace(/\s+([,.;:!?])/g,'$1');
+  ed.querySelectorAll('p').forEach(p=>{if(!p.textContent.trim()&&!p.querySelector('img,table'))p.remove()});
+  ed.querySelectorAll('p,h1,h2,h3').forEach(p=>p.normalize());
+  if(!ed.querySelector('h1')&&ed.firstElementChild&&ed.firstElementChild.textContent.length<90){const h=document.createElement('h1');h.innerHTML=ed.firstElementChild.innerHTML;ed.firstElementChild.replaceWith(h)}
+  LS.set('word',ed.innerHTML);
+  rep('<h3>Auto-Align done</h3><div class="ok">Unified font (Georgia 12pt), 1.5 line spacing, justified body, centered title, consistent heading sizes and spacing. Stray inline styles, double spaces and empty paragraphs removed. Export uses the same layout.</div>');
+}
+$('#aa').onclick=autoAlign;
+function rep(h){const r=$('#rp');r.innerHTML=h+'<button onclick="this.parentNode.style.display=\'none\'" style="margin-top:10px">Close</button>';r.style.display='block'}
+
+/* originality */
+const norm=t=>t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(Boolean);
+const shingles=(w,n=6)=>{const s=new Set();for(let i=0;i+n<=w.length;i++)s.add(w.slice(i,i+n).join(' '));return s};
+const bodyText=()=>{const c=ed.cloneNode(true);c.querySelectorAll('.ref').forEach(e=>e.remove());return c.innerText};
+const STOCK=['delve','tapestry','in conclusion','it is important to note','moreover','furthermore','in the realm of','testament to','multifaceted','landscape of','plays a crucial role','underscores','intricate interplay','navigate the'];
+async function originality(){
+  const text=bodyText(),words=norm(text);
+  if(words.length<30){rep('<h3>Originality</h3><p>Write at least 30 words first.</p>');return}
+  const mine=shingles(words),lib=LS.get('lib',[]),cur=LS.get('curId','');
+  let h='<h3>Originality Report</h3>',flagged=new Set(),srcs=[];
+  lib.filter(d=>d.id!==cur).forEach(d=>{const s=shingles(norm(d.text));let m=0;mine.forEach(x=>{if(s.has(x)){m++;flagged.add(x)}});if(m)srcs.push([d.title,Math.round(m/mine.size*100)])});
+  let onl=[];
+  if(navigator.onLine){
+    rep(h+'<p>Checking phrases online (Wikipedia)...</p>');
+    const chunks=[];const step=Math.max(8,Math.floor(words.length/8));
+    for(let i=0;i+8<=words.length&&chunks.length<8;i+=step)chunks.push(words.slice(i,i+8).join(' '));
+    for(const c of chunks){try{const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&srinfo=totalhits&format=json&origin=*&srsearch='+encodeURIComponent('"'+c+'"'));const j=await r.json();if(j.query.searchinfo.totalhits>0)onl.push([c,j.query.search[0].title])}catch(e){}}
+  }
+  const pct=Math.min(100,Math.round(flagged.size/mine.size*100));
+  h+=`<b>Overlap with your Library: ${pct}%</b><div class="bar"><i style="width:${pct}%"></i></div>`;
+  h+=srcs.length?srcs.map(s=>`<div class="hit">${esc(s[0])} — ${s[1]}% shared 6-word runs</div>`).join(''):'<div class="ok">No shared 6-word runs with any Library document.</div>';
+  h+='<b>Online phrase match</b>';
+  h+=navigator.onLine?(onl.length?onl.map(o=>`<div class="hit">"${esc(o[0])}…" also appears on Wikipedia: ${esc(o[1])}</div>`).join(''):'<div class="ok">No exact 8-word phrase matches found on Wikipedia (8 samples).</div>'):'<div class="hit">Offline: online check skipped.</div>';
+  const sents=text.split(/(?<=[.!?])\s+/).filter(s=>s.trim()),L=sents.map(s=>s.split(/\s+/).length),mu=L.reduce((a,b)=>a+b,0)/L.length||1,sd=Math.sqrt(L.reduce((a,b)=>a+(b-mu)**2,0)/L.length);
+  const low=text.toLowerCase(),sf=STOCK.filter(p=>low.includes(p));
+  h+=`<br><b>Writing-style signals</b><div class="${sd/mu>.45&&!sf.length?'ok':'hit'}">Sentence-length variation: ${(sd/mu).toFixed(2)} (human prose is usually above 0.45)<br>Stock phrases found: ${sf.length?esc(sf.join(', ')):'none'}</div>`;
+  h+='<p style="color:#666;font-size:11px">Limits: this checks your Library and Wikipedia only, not the whole web. Style signals are heuristics, not proof of authorship; no tool can certify "no AI". The app itself never generates text, so everything in the document is what you typed or pasted. Always cite sources.</p>';
+  rep(h);
+}
+$('#oc').onclick=originality;
+
+/* library */
+function libAdd(title,text,src){if(!text.trim())return;const l=LS.get('lib',[]);const id=Date.now()+Math.random().toString(36).slice(2,5);l.push({id,title,text,src:src||'note',at:new Date().toISOString().slice(0,10)});LS.set('lib',l);return id}
+$('#wsave').onclick=()=>{let id=LS.get('curId','');const l=LS.get('lib',[]);const t=(ed.querySelector('h1')||{}).textContent||'Untitled';const i=l.findIndex(d=>d.id===id);if(i>=0){l[i].text=ed.innerText;l[i].title=t;LS.set('lib',l)}else LS.set('curId',libAdd(t,ed.innerText,'my document'));alert('Saved to Library')};
+$('#note').onclick=()=>{const t=prompt('Note title');if(!t)return;const x=prompt('Note text');if(x){libAdd(t,x,'note');alert('Added')}};
+$('#imp').onchange=async e=>{for(const f of e.target.files){let t=await f.text();if(/\.html?$/i.test(f.name))t=new DOMParser().parseFromString(t,'text/html').body.innerText;libAdd(f.name,t,'import')}alert('Imported '+e.target.files.length+' file(s)')};
+
+/* export word */
+const css='body{font:12pt/1.5 Georgia,"Times New Roman",serif}p{text-align:justify;margin:0 0 10pt}h1{font-size:20pt;text-align:center}h2{font-size:16pt}h3{font-size:13pt}.ref{font-size:10.5pt;text-align:left}table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:4px 8px}@page{size:A4;margin:2.5cm}';
+$('#wexp').onclick=()=>dl('document.doc','<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>'+css+'</style></head><body>'+ed.innerHTML+'</body></html>','application/msword');
+$('#wprint').onclick=()=>{const w=open('','_blank');w.document.write('<html><head><style>'+css+'</style></head><body>'+ed.innerHTML+'</body></html>');w.document.close();w.print()};
+
+/* ================= EXCEL ================= */
+const COLS=14,ROWS=40,cells=LS.get('cells',{});
+const cl=i=>String.fromCharCode(65+i),ci=s=>s.charCodeAt(0)-65;
+function val(ref,seen=[]){const raw=cells[ref]??'';if(typeof raw==='string'&&raw[0]==='='){if(seen.includes(ref))return '#CYCLE';try{return evalF(raw.slice(1),[...seen,ref])}catch(e){return '#ERR'}}return raw!==''&&!isNaN(raw)?+raw:raw}
+function evalF(f,seen){
+  f=f.toUpperCase().replace(/([A-Z])(\d+):([A-Z])(\d+)|([A-Z])(\d+)/g,(m,a,b,c,d,e,g)=>e?`V("${e}${g}")`:`R("${a}${b}","${c}${d}")`);
+  if(!/^[\w\s+\-*/().,"<>=%]*$/.test(f))throw 0;
+  const V=r=>{const v=val(r,seen);return typeof v==='number'?v:(v===''?0:v)};
+  const R=(a,b)=>{const o=[];for(let c=ci(a[0]);c<=ci(b[0]);c++)for(let r=+a.slice(1);r<=+b.slice(1);r++){const v=val(cl(c)+r,seen);if(typeof v==='number')o.push(v)}return o};
+  const fl=a=>a.flat(),SUM=(...a)=>fl(a).reduce((x,y)=>x+y,0),COUNT=(...a)=>fl(a).length,AVERAGE=(...a)=>SUM(...a)/COUNT(...a),MIN=(...a)=>Math.min(...fl(a)),MAX=(...a)=>Math.max(...fl(a));
+  return new Function('V','R','SUM','COUNT','AVERAGE','MIN','MAX','return '+f)(V,R,SUM,COUNT,AVERAGE,MIN,MAX);
+}
+const sg=$('#sg');
+sg.innerHTML='<tr><th></th>'+[...Array(COLS)].map((_,i)=>`<th>${cl(i)}</th>`).join('')+'</tr>'+[...Array(ROWS)].map((_,r)=>`<tr><th>${r+1}</th>`+[...Array(COLS)].map((_,c)=>`<td><input data-r="${cl(c)}${r+1}"></td>`).join('')+'</tr>').join('');
+const shown=v=>typeof v==='number'?(Number.isInteger(v)?v:+v.toFixed(6)):v;
+function recalc(){sg.querySelectorAll('input').forEach(i=>{if(document.activeElement!==i)i.value=shown(val(i.dataset.r))})}
+sg.addEventListener('focusin',e=>{if(e.target.dataset.r){e.target.value=cells[e.target.dataset.r]??'';$('#fb').value=e.target.value;e.target.dataset.f=1}});
+sg.addEventListener('input',e=>{$('#fb').value=e.target.value});
+sg.addEventListener('focusout',e=>{const r=e.target.dataset.r;if(!r)return;if(e.target.value==='')delete cells[r];else cells[r]=e.target.value;LS.set('cells',cells);setTimeout(recalc,0)});
+$('#fb').oninput=e=>{const a=document.activeElement;if(a&&a.dataset&&a.dataset.r)a.value=e.target.value};
+recalc();
+$('#xaa').onclick=()=>{const w=[...Array(COLS)].fill(60);sg.querySelectorAll('input').forEach(i=>{const v=shown(val(i.dataset.r)),c=ci(i.dataset.r[0]);if(v!=='')w[c]=Math.max(w[c],String(v).length*8+16);i.style.textAlign=typeof v==='number'?'right':'left';i.style.fontWeight=i.dataset.r.slice(1)==='1'?'700':'400';i.style.background=i.dataset.r.slice(1)==='1'?'#f3f3f3':'transparent'});sg.querySelectorAll('input').forEach(i=>i.style.width=w[ci(i.dataset.r[0])]+'px')};
+function used(){let mr=0,mc=0;Object.keys(cells).forEach(k=>{mc=Math.max(mc,ci(k[0])+1);mr=Math.max(mr,+k.slice(1))});return[mr,mc]}
+$('#xcsv').onclick=()=>{const[mr,mc]=used();let o=[];for(let r=1;r<=mr;r++){let l=[];for(let c=0;c<mc;c++)l.push('"'+String(shown(val(cl(c)+r))).replace(/"/g,'""')+'"');o.push(l.join(','))}dl('sheet.csv','\ufeff'+o.join('\n'),'text/csv')};
+$('#xxls').onclick=()=>{const[mr,mc]=used();let h='<table border=1>';for(let r=1;r<=mr;r++){h+='<tr>'+[...Array(mc)].map((_,c)=>`<td>${esc(shown(val(cl(c)+r)))}</td>`).join('')+'</tr>'}dl('sheet.xls','<html><head><meta charset="utf-8"></head><body>'+h+'</table></body></html>','application/vnd.ms-excel')};
+$('#xclr').onclick=()=>{if(confirm('Clear all cells?')){Object.keys(cells).forEach(k=>delete cells[k]);LS.set('cells',cells);sg.querySelectorAll('input').forEach(i=>i.value='')}};
+
+/* ================= POWERPOINT ================= */
+let slides=LS.get('slides',[{t:'Presentation Title',b:'Subtitle or key point'}]),cur=0;
+const save=()=>LS.set('slides',slides);
+function draw(){
+  $('#th').innerHTML=slides.map((s,i)=>`<div class="thumb ${i===cur?'on':''}" data-i="${i}"><b>${esc(s.t)}</b><br>${esc(s.b).slice(0,90)}</div>`).join('');
+  $('#pt').textContent=slides[cur].t;$('#pb').textContent=slides[cur].b;
+}
+$('#th').onclick=e=>{const t=e.target.closest('.thumb');if(t){cur=+t.dataset.i;draw()}};
+$('#pt').oninput=e=>{slides[cur].t=e.target.textContent;save()};
+$('#pb').oninput=e=>{slides[cur].b=e.target.innerText;save()};
+$('#pt').onblur=$('#pb').onblur=draw;
+$('#pnew').onclick=()=>{slides.splice(cur+1,0,{t:'Slide Title',b:'Content'});cur++;save();draw()};
+$('#pdel').onclick=()=>{if(slides.length>1){slides.splice(cur,1);cur=Math.max(0,cur-1);save();draw()}};
+$('#paa').onclick=()=>{slides.forEach(s=>{s.t=s.t.replace(/\s+/g,' ').trim();s.b=s.b.split('\n').map(l=>l.replace(/^[\s•\-*]+/,'').replace(/\s+/g,' ').trim()).filter(Boolean).map(l=>'• '+l).join('\n')});save();draw()};
+const sCss='body{margin:0;background:#222;font-family:Segoe UI,Arial,sans-serif}.s{width:960px;height:540px;background:#fff;margin:20px auto;padding:48px 64px;box-sizing:border-box;page-break-after:always}.s h2{margin:0 0 24px;font-size:40px;color:#b10000;border-bottom:3px solid #b10000;padding-bottom:10px}.s div{font-size:26px;line-height:1.5;white-space:pre-wrap}@page{size:960px 540px;margin:0}';
+const deck=()=>slides.map(s=>`<section class="s"><h2>${esc(s.t)}</h2><div>${esc(s.b)}</div></section>`).join('');
+$('#pexp').onclick=()=>dl('slideshow.html','<!DOCTYPE html><html><head><meta charset="utf-8"><title>Slideshow</title><style>'+sCss+'.s{display:none}.s.on{display:block}</style></head><body>'+deck()+'<script>var a=[].slice.call(document.querySelectorAll(".s")),i=0;function g(n){i=Math.max(0,Math.min(a.length-1,n));a.forEach(function(s,k){s.classList.toggle("on",k==i)})}g(0);onkeydown=function(e){if(/Right|Down| /.test(e.key))g(i+1);if(/Left|Up/.test(e.key))g(i-1)};onclick=function(){g(i+1)}<\/script></body></html>','text/html');
+$('#pprint').onclick=()=>{const w=open('','_blank');w.document.write('<html><head><style>'+sCss+'</style></head><body>'+deck()+'</body></html>');w.document.close();w.print()};
+$('#pshow').onclick=()=>{const w=open('','_blank');w.document.write('<html><head><style>'+sCss+'.s{display:none;margin:0 auto}.s.on{display:block}</style></head><body>'+deck()+'<script>var a=[].slice.call(document.querySelectorAll(".s")),i=0;function g(n){i=Math.max(0,Math.min(a.length-1,n));a.forEach(function(s,k){s.classList.toggle("on",k==i)})}g(0);onkeydown=function(e){if(/Right|Down| /.test(e.key))g(i+1);if(/Left|Up/.test(e.key))g(i-1)};onclick=function(){g(i+1)}<\/script></body></html>');w.document.close()};
+draw();
+
+/* ================= RESEARCH ================= */
+const out=$('#out');
+function cite(text,url){
+  refs.push(text+(url?' '+url:''));LS.set('refs',refs);
+  ed.querySelectorAll('[data-r]').forEach(e=>e.remove());
+  ed.focus();const s=getSelection();if(lastRange){s.removeAllRanges();s.addRange(lastRange)}else{const r=document.createRange();r.selectNodeContents(ed);r.collapse(false);s.removeAllRanges();s.addRange(r)}
+  document.execCommand('insertText',false,' ['+refs.length+']');
+  ed.insertAdjacentHTML('beforeend','<h2 data-r>References</h2>'+refs.map((r,i)=>`<p class="ref" data-r>[${i+1}] ${esc(r)}</p>`).join(''));
+  LS.set('word',ed.innerHTML);alert('Citation ['+refs.length+'] added to Word Studio');
+}
+function show(items){
+  out.innerHTML=items.length?'':'<p>No results.</p>';
+  items.forEach(it=>{const d=document.createElement('div');d.className='res';d.innerHTML=`<a ${it.url?`href="${esc(it.url)}" target="_blank" rel="noopener"`:''}>${esc(it.title)}</a><small>${esc(it.meta||'')}</small><div>${esc(it.snip||'')}</div><br>`;
+    const b1=document.createElement('button');b1.textContent='Cite in Word';b1.onclick=()=>cite(it.cite,it.url);
+    const b2=document.createElement('button');b2.textContent='Save to Library';b2.onclick=()=>{libAdd(it.title,(it.snip||'')+' '+(it.meta||''),it.src);alert('Saved')};
+    d.append(b1,b2);out.append(d)});
+}
+async function search(){
+  const q=$('#q').value.trim(),s=$('#src').value;if(!q)return;
+  if(s==='lib'){
+    const t=norm(q);const r=LS.get('lib',[]).map(d=>{const w=norm(d.text+' '+d.title);const sc=t.reduce((a,x)=>a+w.filter(y=>y===x).length,0)/Math.sqrt(w.length||1);return{d,sc}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc);
+    show(r.map(({d})=>{const i=Math.max(0,d.text.toLowerCase().indexOf(t[0]));return{title:d.title,meta:d.src+' · '+d.at,snip:'…'+d.text.slice(Math.max(0,i-80),i+200)+'…',cite:d.title+' (Library, '+d.at+')',src:d.src}}));
+    return;
+  }
+  if(!navigator.onLine){out.innerHTML='<p>You are offline. Switch to "Library (offline)" or reconnect.</p>';return}
+  out.innerHTML='<p>Searching…</p>';
+  try{
+    if(s==='wiki'){const j=await(await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=10&format=json&origin=*&srsearch='+encodeURIComponent(q))).json();
+      show(j.query.search.map(r=>{const u='https://en.wikipedia.org/wiki/'+encodeURIComponent(r.title.replace(/ /g,'_'));return{title:r.title,url:u,meta:'Wikipedia',snip:r.snippet.replace(/<[^>]+>/g,'')+'…',cite:'"'+r.title+'". Wikipedia. Accessed '+new Date().toISOString().slice(0,10)+'.',src:'wikipedia'}}))}
+    if(s==='oa'){const j=await(await fetch('https://api.openalex.org/works?per-page=10&search='+encodeURIComponent(q))).json();
+      show(j.results.map(r=>{const a=(r.authorships||[]).slice(0,3).map(x=>x.author.display_name).join(', ');return{title:r.display_name,url:r.doi||r.id,meta:a+' · '+r.publication_year,snip:'Cited by '+r.cited_by_count,cite:`${a} (${r.publication_year}). ${r.display_name}.`,src:'openalex'}}))}
+    if(s==='cr'){const j=await(await fetch('https://api.crossref.org/works?rows=10&query='+encodeURIComponent(q))).json();
+      show(j.message.items.map(r=>{const a=(r.author||[]).slice(0,3).map(x=>(x.given||'')+' '+(x.family||'')).join(', '),y=(r.issued['date-parts'][0]||[])[0];return{title:(r.title||['Untitled'])[0],url:'https://doi.org/'+r.DOI,meta:a+' · '+y+' · '+((r['container-title']||[])[0]||''),snip:'',cite:`${a} (${y}). ${(r.title||[''])[0]}.`,src:'crossref'}}))}
+  }catch(e){out.innerHTML='<p>Search failed: '+esc(e.message)+'. Check your connection.</p>'}
+}
+$('#go').onclick=search;$('#q').onkeydown=e=>{if(e.key==='Enter')search()};
+</script>
+</body>
+</html>
