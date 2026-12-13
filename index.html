@@ -4727,5 +4727,325 @@ open();
   window.CMXR = { open: open, close: close, load: function (u) { var k = okUrl(u); if (k) { open(); return loadModel(k, k.split('/').pop(), false); } } };
 })();
 </script>  
+  <!-- ===== Cultural Musings: Enhance inside the studios (inline) =====
+     Paste this whole block once, just before the closing body tag, after your last closing script tag.
+     It works directly on the Photo, PowerPoint and Video studio tabs: hover a picture or video and press "Enhance".
+     Pictures can be replaced in place (with Undo). Videos can be enhanced frame by frame or as a whole clip.
+     The Resolution Studio window is not changed; its floating buttons step aside so you do not see two. -->
+<script>
+(function () {
+  'use strict';
+  if (window.CMStudioEnhance) return;
+  var WEBM = 'https://cdn.jsdelivr.net/npm/webm-muxer@5.0.3/build/webm-muxer.js';
+  var BAND = 64, TW = 2048;
+  var CORES = Math.max(1, navigator.hardwareConcurrency || 2), MEM = navigator.deviceMemory || 4;
+  var NW = Math.max(1, Math.min(8, CORES - 1, Math.floor(MEM * 1.5)));
+  var MAXPX = MEM <= 1 ? 16e6 : MEM <= 2 ? 33.2e6 : MEM <= 4 ? 70e6 : 133e6, VIDPX = 8.4e6;
+
+  
+  function workerMain() {
+    self.onmessage = function (e) {
+      var d = e.data, src = d.src, sw = d.sw, sh = d.sh, dw = d.dw, dh = d.dh;
+      var X0 = d.wx, Y0 = d.wy, W = d.ww, H = d.wh, bandH = d.bandH, amount = d.amount, A = 3;
+      function lz(x) { if (x === 0) return 1; if (x <= -A || x >= A) return 0; var p = Math.PI * x; return A * Math.sin(p) * Math.sin(p / A) / (p * p); }
+      function wt(i, sN, dN) {
+        var sc = dN / sN, fs = Math.max(1, 1 / sc), sup = A * fs, c = (i + 0.5) / sc - 0.5;
+        var l = Math.floor(c - sup) + 1, r = Math.floor(c + sup), idx = [], w = [], s = 0, j, k;
+        for (j = l; j <= r; j++) { var v = lz((j - c) / fs); idx.push(Math.min(sN - 1, Math.max(0, j))); w.push(v); s += v; }
+        for (k = 0; k < w.length; k++) w[k] /= s;
+        return { idx: idx, w: w };
+      }
+      var cx0 = Math.max(0, X0 - 1), cx1 = Math.min(dw, X0 + W + 1), iw = cx1 - cx0;
+      var ry0 = Math.max(0, Y0 - 1), ry1 = Math.min(dh, Y0 + H + 1), i, k, x, y, c;
+      var wx = [], wy = [], sr0 = sh, sr1 = -1;
+      for (i = cx0; i < cx1; i++) wx.push(wt(i, sw, dw));
+      for (i = ry0; i < ry1; i++) { var t = wt(i, sh, dh); wy.push(t); for (k = 0; k < t.idx.length; k++) { if (t.idx[k] < sr0) sr0 = t.idx[k]; if (t.idx[k] > sr1) sr1 = t.idx[k]; } }
+      var inter = new Float32Array((sr1 - sr0 + 1) * iw * 3);
+      for (y = sr0; y <= sr1; y++) {
+        for (x = 0; x < iw; x++) {
+          var tx = wx[x], r0 = 0, g0 = 0, b0 = 0;
+          for (k = 0; k < tx.idx.length; k++) { var p = (y * sw + tx.idx[k]) * 4, w = tx.w[k]; r0 += src[p] * w; g0 += src[p + 1] * w; b0 += src[p + 2] * w; }
+          var o = ((y - sr0) * iw + x) * 3; inter[o] = r0; inter[o + 1] = g0; inter[o + 2] = b0;
+        }
+      }
+      var stride = iw * 3, bands = Math.ceil(H / bandH);
+      for (var b = 0; b < bands; b++) {
+        var y0 = Y0 + b * bandH, y1 = Math.min(Y0 + H, y0 + bandH), a0 = Math.max(0, y0 - 1), a1 = Math.min(dh, y1 + 1), rows = a1 - a0;
+        var tmp = new Float32Array(rows * stride);
+        for (var ry = 0; ry < rows; ry++) {
+          var tt = wy[a0 + ry - ry0], off = ry * stride;
+          for (k = 0; k < tt.idx.length; k++) { var base = (tt.idx[k] - sr0) * stride, ww = tt.w[k]; for (i = 0; i < stride; i++) tmp[off + i] += ww * inter[base + i]; }
+        }
+        var out = new Uint8ClampedArray((y1 - y0) * W * 4);
+        for (y = y0; y < y1; y++) {
+          var ty = y - a0, tu = Math.max(0, ty - 1), td = Math.min(rows - 1, ty + 1);
+          for (x = X0; x < X0 + W; x++) {
+            var xc = x - cx0, xl = Math.max(0, xc - 1), xr = Math.min(iw - 1, xc + 1), po = ((y - y0) * W + (x - X0)) * 4;
+            for (c = 0; c < 3; c++) {
+              var v0 = tmp[ty * stride + xc * 3 + c], sum = 0, mn = 1e9, mx = -1e9, rr, cc, q;
+              for (rr = 0; rr < 3; rr++) {
+                var row = rr === 0 ? tu : (rr === 1 ? ty : td);
+                for (cc = 0; cc < 3; cc++) { var xx = cc === 0 ? xl : (cc === 1 ? xc : xr); q = tmp[row * stride + xx * 3 + c]; sum += q; if (q < mn) mn = q; if (q > mx) mx = q; }
+              }
+              var det = v0 - sum / 9, lc = mx - mn, g = (lc - 6) / 34; g = g < 0 ? 0 : (g > 1 ? 1 : g);
+              var res = v0 + amount * g * det * 2.2; if (res < mn - 6) res = mn - 6; if (res > mx + 6) res = mx + 6;
+              out[po + c] = res;
+            }
+            out[po + 3] = 255;
+          }
+        }
+        self.postMessage({ band: b, bands: bands, x: X0, y: y0, w: W, rows: y1 - y0, buf: out.buffer }, [out.buffer]);
+      }
+      self.postMessage({ done: true });
+    };
+  }
+  
+  var wurl = URL.createObjectURL(new Blob(['(' + workerMain.toString() + ')()'], { type: 'text/javascript' }));
+  function tileW(ww) { return Math.min(TW, Math.max(256, Math.ceil(ww / NW / 16) * 16)); }
+  function engine(sd, sw, sh, dw, dh, win, amount, onBand) {
+    return new Promise(function (res) {
+      var wk = new Worker(wurl), copy = new Uint8ClampedArray(sd);
+      wk.onmessage = function (e) { var m = e.data; if (m.done) { wk.terminate(); res(); } else onBand(m); };
+      wk.postMessage({ src: copy, sw: sw, sh: sh, dw: dw, dh: dh, wx: win.wx, wy: win.wy, ww: win.ww, wh: win.wh, bandH: BAND, amount: amount }, [copy.buffer]);
+    });
+  }
+  async function render(sd, sw, sh, dw, dh, amount, onBand) {
+    var tw = tileW(dw), strips = Math.ceil(dw / tw), next = 0, lanes = [];
+    async function lane() {
+      while (next < strips) { var s = next++, x = s * tw, w = Math.min(tw, dw - x); await engine(sd, sw, sh, dw, dh, { wx: x, wy: 0, ww: w, wh: dh }, amount, onBand); }
+    }
+    for (var i = 0; i < Math.min(NW, strips); i++) lanes.push(lane());
+    await Promise.all(lanes); return strips * Math.ceil(dh / BAND);
+  }
+  /* enlarges a canvas; sd = source pixels */
+  async function enlarge(src, dw, dh, onProgress) {
+    var sw = src.width, sh = src.height, sd = src.getContext('2d').getImageData(0, 0, sw, sh).data;
+    var out = document.createElement('canvas'); out.width = dw; out.height = dh; var ox = out.getContext('2d'), total = Math.ceil(dw / tileW(dw)) * Math.ceil(dh / BAND), n = 0;
+    await render(sd, sw, sh, dw, dh, 1.0, function (m) { ox.putImageData(new ImageData(new Uint8ClampedArray(m.buf), m.w, m.rows), m.x, m.y); n++; if (onProgress) onProgress(n, total); });
+    return out;
+  }
+  function planFor(sw, sh, tgt, maxPx, even) {
+    var s = tgt.charAt(0) === 'x' ? +tgt.slice(1) : (+tgt.slice(1)) / Math.max(sw, sh), note = '';
+    if (s <= 1.001) return { err: 'This is already at or above that size. Choose a larger target.' };
+    if (sw * s * sh * s > maxPx) { s = Math.sqrt(maxPx / (sw * sh)); note = 'reduced to fit this computer'; }
+    if (Math.max(sw, sh) * s > 16384) { s = 16384 / Math.max(sw, sh); note = 'reduced to fit this computer'; }
+    if (s <= 1.001) return { err: 'This computer cannot enlarge this any further.' };
+    var dw = Math.round(sw * s), dh = Math.round(sh * s); if (even) { dw -= dw % 2; dh -= dh % 2; }
+    return { dw: dw, dh: dh, s: dw / sw, note: note };
+  }
+
+  /* ---------------- which things on the page can be enhanced ---------------- */
+  var PH = '[id*="photo" i],[class*="photo" i],[data-studio*="photo" i],[aria-label*="photo" i]';
+  var VD = '[id*="video" i],[class*="video" i],[data-studio*="video" i],[aria-label*="video" i]';
+  var PP = '[id*="powerpoint" i],[class*="powerpoint" i],[id*="slide" i],[class*="slide" i],[data-studio*="powerpoint" i],[id*="ppt" i]';
+  var host = document.createElement('div'); host.id = 'cm-studio-enhance-host';
+  function big(el, w, h) {
+    var r = el.getBoundingClientRect(); if (r.width < w || r.height < h || !el.getClientRects().length) return false;
+    var c = getComputedStyle(el); return c.visibility !== 'hidden' && c.display !== 'none' && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+  }
+  function classify(el) {
+    var t = el.tagName; if (t === 'VIDEO') return el.videoWidth && big(el, 120, 90) ? 'video' : null;
+    if (t !== 'CANVAS' && t !== 'IMG') return null; if ((el.naturalWidth || el.width) < 64) return null;
+    if (el.closest(PH)) return big(el, 60, 45) ? 'photo' : null;
+    if (el.closest(VD)) return big(el, 120, 90) ? 'video' : null;
+    if (el.closest(PP)) return big(el, 60, 45) ? 'slide' : null;
+    return null;
+  }
+  function candidateAt(x, y) {
+    var l = document.elementsFromPoint(x, y); for (var i = 0; i < l.length; i++) { if (l[i] === host) return null; var k = classify(l[i]); if (k) return { el: l[i], kind: k }; } return null;
+  }
+
+  /* ---------------- UI ---------------- */
+  var root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = '<style>' +
+    ':host{all:initial}*{box-sizing:border-box}[hidden]{display:none!important}' +
+    '.chip{position:fixed;z-index:2147482990;font:600 12px "Segoe UI",Calibri,sans-serif;color:#fff;background:linear-gradient(#2f8a57,#1d6540);border:1px solid #154a2e;border-radius:3px;padding:4px 9px;cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.35)}' +
+    '.pop{position:fixed;z-index:2147483003;width:310px;background:#f4f8fd;border:1px solid #6f8fb8;border-radius:5px;box-shadow:0 4px 18px rgba(0,0,0,.35);font:12.5px "Segoe UI",Calibri,sans-serif;color:#1b2430}' +
+    '.hd{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(#2a5da6,#1b4585);color:#fff;padding:6px 10px;border-radius:4px 4px 0 0;font-weight:600}.hd button{background:transparent;border:0;color:#fff;font-size:18px;cursor:pointer;line-height:1}' +
+    '.body{padding:10px;display:flex;flex-direction:column;gap:8px}.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}' +
+    'select,button.b{font:12.5px "Segoe UI",Calibri,sans-serif;background:linear-gradient(#fff,#e3ebf6);border:1px solid #8ea6c8;border-radius:3px;padding:5px 9px;color:#1b2430;cursor:pointer}button.b:hover{background:linear-gradient(#fff6dc,#fbe3a0)}button.b:disabled{opacity:.5;cursor:not-allowed}button.p{background:linear-gradient(#4a8f4f,#2f6b34);color:#fff;border-color:#235227;font-weight:600}' +
+    'button:focus-visible,select:focus-visible,.chip:focus-visible{outline:3px solid #e8a317;outline-offset:1px}' +
+    '.bar{height:6px;background:#c7d3e4;border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#e8a317}#ps{font-size:12px;color:#33445e;min-height:30px}canvas{max-width:100%;border:1px solid #8ea6c8;background:#fff}' +
+    '</style>' +
+    '<button class="chip" id="chip" hidden>Enhance</button>' +
+    '<div class="pop" id="pop" hidden role="dialog" aria-label="Enhance resolution"><div class="hd"><span id="pt">Enhance</span><button id="pc" aria-label="Close">\u00d7</button></div><div class="body">' +
+    '<div class="row"><label>Enlarge to <select id="tg"><option value="x2">\u00d72</option><option value="x3">\u00d73</option><option value="x4">\u00d74</option><option value="w1920">1080p</option><option value="w2560">1440p</option><option value="w3840">4K</option><option value="w7680">8K</option></select></label></div>' +
+    '<div class="row" id="vrow" hidden><label>Do <select id="vm"><option value="frame">This frame</option><option value="clip">Whole video</option></select></label><label>Frames/sec <select id="fp"><option>24</option><option selected>30</option><option>60</option></select></label></div>' +
+    '<div class="row"><button class="b p" id="go">Enhance</button><button class="b" id="pa" hidden>Pause</button><button class="b" id="ca" hidden>Cancel</button></div>' +
+    '<div class="bar"><i id="pb"></i></div><div id="ps" aria-live="polite">Ready.</div><canvas id="pv" hidden></canvas>' +
+    '<div class="row" id="acts" hidden><button class="b" id="rp">Replace in studio</button><button class="b" id="un" hidden>Undo</button><button class="b" id="sv">Save</button></div>' +
+    '</div></div>';
+  var $ = function (id) { return root.getElementById(id); };
+  var cur = null, result = null, busy = false, hideT = null, origs = new WeakMap(), job = { cancel: false, pause: false };
+  function say(t) { $('ps').textContent = t; }
+
+  function placeChip(c) {
+    var r = c.el.getBoundingClientRect(), b = $('chip');
+    b.textContent = c.kind === 'video' ? 'Enhance video' : 'Enhance'; b.style.left = Math.max(4, Math.min(innerWidth - 110, r.right - 106)) + 'px'; b.style.top = Math.max(4, r.top + 6) + 'px'; b.hidden = false;
+  }
+  var lastMove = 0;
+  document.addEventListener('pointermove', function (e) {
+    var n = performance.now(); if (n - lastMove < 120) return; lastMove = n;
+    if (e.target === host) { clearTimeout(hideT); return; }
+    var c = candidateAt(e.clientX, e.clientY);
+    if (c) { clearTimeout(hideT); cur = c; if (!$('pop').hidden && $('pop').dataset.owner !== '1') { } if ($('pop').hidden) placeChip(c); }
+    else { clearTimeout(hideT); hideT = setTimeout(function () { $('chip').hidden = true; }, 1400); }
+  }, { passive: true });
+  $('chip').onmouseenter = function () { clearTimeout(hideT); };
+  addEventListener('scroll', function () { if (!$('chip').hidden && cur) placeChip(cur); }, true);
+
+  $('chip').onclick = function () { if (cur) openPop(cur); };
+  function openPop(c) {
+    if (busy) return; cur = c; result = null; $('chip').hidden = true;
+    var el = c.el, w = el.videoWidth || el.naturalWidth || el.width, h = el.videoHeight || el.naturalHeight || el.height, isVid = el.tagName === 'VIDEO';
+    $('pt').textContent = (c.kind === 'video' ? 'Video Studio' : c.kind === 'slide' ? 'PowerPoint Studio' : 'Photo Studio') + ' \u00b7 ' + w + '\u00d7' + h;
+    $('vrow').hidden = !isVid; $('vm').value = 'frame'; $('acts').hidden = true; $('pv').hidden = true; $('pb').style.width = '0'; $('go').textContent = 'Enhance'; $('un').hidden = !origs.has(el);
+    $('rp').hidden = !(el.tagName === 'IMG' || isVid); say('Choose a size, then press Enhance.');
+    var r = el.getBoundingClientRect(), pop = $('pop'); pop.hidden = false;
+    pop.style.left = Math.max(6, Math.min(innerWidth - 322, r.right - 316)) + 'px'; pop.style.top = Math.max(6, Math.min(innerHeight - pop.offsetHeight - 6, r.top + 36)) + 'px';
+  }
+  $('pc').onclick = function () { if (busy) { job.cancel = true; } $('pop').hidden = true; };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('pop').hidden) $('pc').onclick(); });
+  $('vm').onchange = function () { $('go').textContent = this.value === 'clip' ? 'Enhance whole video' : 'Enhance'; };
+
+  /* ---------------- stills: photo, slide picture, video frame ---------------- */
+  function grab(el) {
+    var w = el.videoWidth || el.naturalWidth || el.width, h = el.videoHeight || el.naturalHeight || el.height, s = Math.max(w, h) > 4096 ? 4096 / Math.max(w, h) : 1;
+    var c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s); var x = c.getContext('2d');
+    try { x.drawImage(el, 0, 0, c.width, c.height); x.getImageData(0, 0, 1, 1); } catch (e) { return null; } return c;
+  }
+  function setBusy(b) { busy = b; $('go').disabled = b; $('tg').disabled = b; $('vm').disabled = b; $('fp').disabled = b; $('pa').hidden = $('ca').hidden = !(b && $('vm').value === 'clip' && !$('vrow').hidden); }
+  async function runStill() {
+    var el = cur.el, src = grab(el); if (!src) { say('The browser blocks reading this picture (it comes from another site). Use a file from this computer.'); return; }
+    var P = planFor(src.width, src.height, $('tg').value, MAXPX, false); if (P.err) { say(P.err); return; }
+    setBusy(true); $('acts').hidden = true; var t0 = performance.now();
+    try {
+      var out = await enlarge(src, P.dw, P.dh, function (n, t) { $('pb').style.width = (n / t * 100) + '%'; say('Enhancing\u2026 ' + Math.round(n / t * 100) + '%'); });
+      result = { canvas: out, kind: 'image' }; showPreview(out);
+      say(P.dw + '\u00d7' + P.dh + ' done in ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s' + (P.note ? ' \u00b7 ' + P.note : '') + '.'); $('acts').hidden = false; $('sv').hidden = false;
+      document.dispatchEvent(new CustomEvent('cm-studio-enhanced', { detail: { element: el, kind: cur.kind, canvas: out } }));
+    } catch (e) { say('Stopped: ' + (e.message || e)); }
+    setBusy(false);
+  }
+  function showPreview(c) { var p = $('pv'), k = Math.min(1, 280 / c.width); p.width = Math.round(c.width * k); p.height = Math.round(c.height * k); p.getContext('2d').drawImage(c, 0, 0, p.width, p.height); p.hidden = false; }
+  function dl(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }
+  $('sv').onclick = function () {
+    if (!result) return; if (result.kind === 'video') { dl(result.blob, 'enhanced-video-' + result.w + 'x' + result.h + '.webm'); return; }
+    result.canvas.toBlob(function (b) { if (!b) { say('The browser could not save an image this large. Try a smaller size.'); return; } dl(b, 'enhanced-' + result.canvas.width + 'x' + result.canvas.height + '.png'); }, 'image/png');
+  };
+  $('rp').onclick = function () {
+    var el = cur.el; if (!result) return;
+    if (result.kind === 'video') {
+      if (!origs.has(el)) origs.set(el, { src: el.currentSrc || el.src, t: el.currentTime }); var t = el.currentTime, was = !el.paused;
+      el.src = result.url; el.load(); el.addEventListener('loadedmetadata', function f() { el.removeEventListener('loadedmetadata', f); el.currentTime = t; if (was) el.play(); });
+      $('un').hidden = false; say('The enhanced video is now playing in the studio. Undo restores the original.'); return;
+    }
+    result.canvas.toBlob(function (b) {
+      if (!b) { say('The browser could not encode an image this large. Try a smaller size.'); return; }
+      var r = el.getBoundingClientRect(); if (!origs.has(el)) origs.set(el, { src: el.src, srcset: el.getAttribute('srcset'), w: el.style.width, h: el.style.height });
+      if (!el.style.width) el.style.width = r.width + 'px'; if (!el.style.height) el.style.height = r.height + 'px'; el.removeAttribute('srcset'); el.src = URL.createObjectURL(b);
+      $('un').hidden = false; say('Replaced in the studio at the same displayed size. Undo restores the original.');
+    }, /png|gif|webp|svg/i.test(el.src || '') ? 'image/png' : 'image/jpeg', 0.95);
+  };
+  $('un').onclick = function () {
+    var el = cur.el, o = origs.get(el); if (!o) return;
+    if (el.tagName === 'VIDEO') { el.src = o.src; el.load(); } else { el.src = o.src; if (o.srcset) el.setAttribute('srcset', o.srcset); el.style.width = o.w; el.style.height = o.h; }
+    origs.delete(el); $('un').hidden = true; say('Original restored.');
+  };
+
+  /* ---------------- whole video ---------------- */
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('Could not load the video writer library')); }; document.head.appendChild(s); }); }
+  function seek(v, t) {
+    return new Promise(function (res) {
+      if (Math.abs(v.currentTime - t) < 1e-4 && v.readyState >= 2) return res();
+      var done = false, h = function () { if (done) return; done = true; v.removeEventListener('seeked', h); res(); };
+      v.addEventListener('seeked', h); v.currentTime = t; setTimeout(h, 4000);
+    });
+  }
+  /* videos saved by a browser recorder often report an infinite length until the end is reached once */
+  function realDuration(src) {
+    return new Promise(function (res) {
+      var v = document.createElement('video'); v.muted = true; v.preload = 'metadata'; var fin = false;
+      function done(d) { if (fin) return; fin = true; res(isFinite(d) && d > 0 ? d : 0); }
+      v.onloadedmetadata = function () { if (isFinite(v.duration)) return done(v.duration); v.ontimeupdate = function () { if (isFinite(v.duration)) done(v.duration); }; v.currentTime = 1e101; };
+      v.onerror = function () { done(0); }; setTimeout(function () { done(0); }, 15000); v.src = src;
+    });
+  }
+  async function runClip() {
+    var el = cur.el;
+    if (el.tagName !== 'VIDEO') { say('Whole-video enhancement needs the video player itself. This studio shows frames on a canvas, so use "This frame".'); return; }
+    if (!window.VideoEncoder || !window.VideoFrame) { say('Whole-video enhancement needs Chrome or Edge on a secure (https) page.'); return; }
+    var src = el.currentSrc || el.src, D = el.duration, vw = el.videoWidth, vh = el.videoHeight, fps = +$('fp').value;
+    if (src && !isFinite(D)) { say('Measuring the video length\u2026'); D = await realDuration(src); }
+    if (!src || !isFinite(D) || D <= 0) { say('This video is not ready or has no fixed length (live stream).'); return; }
+    var P = planFor(vw, vh, $('tg').value, Math.min(MAXPX, VIDPX), true); if (P.err) { say(P.err); return; }
+    var N = Math.max(1, Math.floor(D * fps)), bitrate = Math.round(Math.min(40e6, Math.max(1.5e6, P.dw * P.dh * fps * 0.07)));
+    if (bitrate / 8 * D > 1.5e9) { say('This clip would make a file over 1.5 GB. Choose a smaller size or a shorter clip.'); return; }
+    setBusy(true); job.cancel = false; job.pause = false; $('pa').textContent = 'Pause'; $('acts').hidden = true; $('pv').hidden = true;
+    var wake = null, enc = null, aenc = null; window.onbeforeunload = function () { return 'A video is being enhanced.'; };
+    try {
+      say('Preparing\u2026'); if (!window.WebMMuxer) await loadScript(WEBM);
+      try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) { }
+      var codecs = ['vp09.00.51.08', 'vp09.00.41.08', 'vp09.00.10.08', 'vp8'], codec = null, cfg;
+      for (var ci = 0; ci < codecs.length && !codec; ci++) { cfg = { codec: codecs[ci], width: P.dw, height: P.dh, bitrate: bitrate, framerate: fps }; try { if ((await VideoEncoder.isConfigSupported(cfg)).supported) codec = codecs[ci]; } catch (e) { } }
+      if (!codec) throw new Error('This browser cannot encode video at this size.');
+      /* audio: read the soundtrack from the same file */
+      var ab = null, ach = 0, SR = 48000;
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext, ac = new AC({ sampleRate: SR }), buf = await (await fetch(src)).arrayBuffer();
+        ab = await ac.decodeAudioData(buf); ach = Math.min(2, ab.numberOfChannels); ac.close();
+      } catch (e) { ab = null; }
+      var useAudio = ab && window.AudioEncoder && (await AudioEncoder.isConfigSupported({ codec: 'opus', sampleRate: SR, numberOfChannels: ach, bitrate: 96000 })).supported;
+      var muxer = new WebMMuxer.Muxer({ target: new WebMMuxer.ArrayBufferTarget(), video: { codec: codec === 'vp8' ? 'V_VP8' : 'V_VP9', width: P.dw, height: P.dh, frameRate: fps }, audio: useAudio ? { codec: 'A_OPUS', numberOfChannels: ach, sampleRate: SR } : undefined, firstTimestampBehavior: 'offset' });
+      var encErr = null;
+      enc = new VideoEncoder({ output: function (c, m) { muxer.addVideoChunk(c, m); }, error: function (e) { encErr = e; } }); enc.configure(cfg);
+      var aOff = 0;
+      if (useAudio) { aenc = new AudioEncoder({ output: function (c, m) { muxer.addAudioChunk(c, m); }, error: function (e) { encErr = e; } }); aenc.configure({ codec: 'opus', sampleRate: SR, numberOfChannels: ach, bitrate: 96000 }); }
+      function pumpAudio(uptoSec) {
+        if (!useAudio) return; var end = Math.min(ab.length, Math.floor(uptoSec * SR));
+        while (aOff + SR <= end || (uptoSec >= D && aOff < ab.length && aOff < end)) {
+          var n = Math.min(SR, ab.length - aOff), data = new Float32Array(n * ach);
+          for (var c = 0; c < ach; c++) data.set(ab.getChannelData(c).subarray(aOff, aOff + n), c * n);
+          var ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: ach, timestamp: Math.round(aOff / SR * 1e6), data: data }); aenc.encode(ad); ad.close(); aOff += n;
+        }
+      }
+      var w = document.createElement('video'); w.muted = true; w.preload = 'auto'; w.playsInline = true; if (el.crossOrigin) w.crossOrigin = el.crossOrigin; w.src = src;
+      await new Promise(function (res, rej) { w.onloadeddata = res; w.onerror = function () { rej(new Error('Could not open the video for processing')); }; });
+      var sc = document.createElement('canvas'); sc.width = vw; sc.height = vh; var sx = sc.getContext('2d'), oc = document.createElement('canvas'); oc.width = P.dw; oc.height = P.dh; var ox = oc.getContext('2d');
+      var t0 = performance.now(), i;
+      for (i = 0; i < N; i++) {
+        while (job.pause && !job.cancel) await sleep(150); if (job.cancel) break; if (encErr) throw encErr;
+        await seek(w, Math.min(D - 0.001, i / fps)); sx.drawImage(w, 0, 0, vw, vh);
+        var sd = sx.getImageData(0, 0, vw, vh).data;
+        await render(sd, vw, vh, P.dw, P.dh, 1.0, function (m) { ox.putImageData(new ImageData(new Uint8ClampedArray(m.buf), m.w, m.rows), m.x, m.y); });
+        var fr = new VideoFrame(oc, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+        while (enc.encodeQueueSize > 4) await sleep(10);
+        enc.encode(fr, { keyFrame: i % (fps * 2) === 0 }); fr.close(); pumpAudio((i + 1) / fps);
+        var el_s = (performance.now() - t0) / 1000, eta = el_s / (i + 1) * (N - i - 1);
+        $('pb').style.width = ((i + 1) / N * 100) + '%'; say('Frame ' + (i + 1) + ' of ' + N + ' \u00b7 about ' + (eta > 90 ? Math.ceil(eta / 60) + ' min' : Math.ceil(eta) + ' s') + ' left. Keep this tab open and visible.');
+        if (i === 0) { showPreview(oc); }
+      }
+      if (job.cancel) { try { enc.close(); if (aenc) aenc.close(); } catch (e) { } say('Cancelled. Nothing was changed.'); return; }
+      pumpAudio(D + 1); await enc.flush(); if (aenc) await aenc.flush(); if (encErr) throw encErr; muxer.finalize();
+      var blob = new Blob([muxer.target.buffer], { type: 'video/webm' });
+      result = { kind: 'video', blob: blob, url: URL.createObjectURL(blob), w: P.dw, h: P.dh };
+      say(P.dw + '\u00d7' + P.dh + ' \u00b7 ' + N + ' frames \u00b7 ' + (useAudio ? 'sound kept' : 'no sound track found') + ' \u00b7 ' + (blob.size / 1048576).toFixed(1) + ' MB \u00b7 ' + ((performance.now() - t0) / 1000).toFixed(0) + ' s' + (P.note ? ' \u00b7 ' + P.note : '') + '.');
+      $('acts').hidden = false; $('sv').hidden = false;
+      document.dispatchEvent(new CustomEvent('cm-studio-video-done', { detail: { element: el, blob: blob, width: P.dw, height: P.dh, fps: fps, frames: N } }));
+    } catch (e) { say('Stopped: ' + (e.message || e)); try { if (enc && enc.state !== 'closed') enc.close(); } catch (x) { } }
+    finally { window.onbeforeunload = null; if (wake) try { wake.release(); } catch (e) { } setBusy(false); }
+  }
+  $('pa').onclick = function () { job.pause = !job.pause; this.textContent = job.pause ? 'Resume' : 'Pause'; };
+  $('ca').onclick = function () { job.cancel = true; };
+  $('go').onclick = function () { if (!cur) return; if (!$('vrow').hidden && $('vm').value === 'clip') runClip(); else runStill(); };
+
+  /* the Resolution Studio window keeps working; its floating buttons step aside for these in-studio ones */
+  function quiet() { try { if (window.CMResolution && window.CMResolution.chips) window.CMResolution.chips(false); } catch (e) { } }
+  function mount() { document.body.appendChild(host); quiet(); setTimeout(quiet, 1500); addEventListener('load', function () { setTimeout(quiet, 800); }); }
+  if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+  window.CMStudioEnhance = { enhance: async function (el, o) { var c = grab(el); if (!c) throw new Error('unreadable'); var P = planFor(c.width, c.height, (o && o.target) || 'x2', MAXPX, false); if (P.err) throw new Error(P.err); return enlarge(c, P.dw, P.dh); }, profile: { workers: NW, maxMegapixels: MAXPX / 1e6 } };
+})();
+</script>
 </body>
 </html>
