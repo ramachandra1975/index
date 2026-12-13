@@ -3849,7 +3849,7 @@ sbar.append(mic,g(voiceSel,rate,pitch,btn('spread','▶ Read aloud',readAloud),b
 const handles={};
 const captureWord=()=>new Promise(res=>{const original=saveOut;saveOut=(n,b)=>{saveOut=original;res(b)};$('#wexp').click()});
 const KINDS={word:['document','.doc','application/msword',captureWord],excel:['workbook','.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',()=>{blur();return xlsx()}],
-  ppt:['presentation','.pptx','application/vnd.openxmlformats-officedocument.presentationml.presentation',pptx],speech:['speech','.txt','text/plain',()=>new Blob(['﻿'+area2.value],{type:'text/plain'})]};
+  ppt:['presentation','.pptx','application/vnd.openxmlformats-officedocument.presentationml.presentation',pptx],speech:['speech','.txt','text/plain',()=>new Blob([''+area2.value],{type:'text/plain'})]};
 const names={};
 function browserTip(){const u=navigator.userAgent;
   if(navigator.brave)return 'To choose Desktop or another folder: open brave://settings/downloads and turn on "Ask where to save each file before downloading".';
@@ -4086,8 +4086,10 @@ window.__welcome={open:open,SCRIPT:SCRIPT};
 open();
 })();
 </script>
-  <!-- ===== Cultural Musings Resolution Studio (inline) =====
-     Paste this whole block just before </body>, after your last existing </script>.
+<!-- ===== PASTE THIS ENTIRE FILE ONCE, just before the closing body tag of index.html (after your last closing script tag). =====
+     It contains two independent blocks: Resolution Studio (bottom-right) and 3D / AR Studio (bottom-left). -->
+<!-- ===== Cultural Musings Resolution Studio (inline) =====
+     Paste this whole block just before the closing body tag, after your last existing closing script tag.
      It adds a "Resolution Studio" button (bottom-right) and "Enhance" buttons on Photo / Video Studio images.
      Open directly with #resolution at the end of the address. -->
 <script>
@@ -4543,5 +4545,187 @@ open();
   window.CMResolution = { open: open, close: close, upscale: upscale, sources: findSources, chips: function (on) { chipsOn = !!on; $('chipon').checked = chipsOn; chipLoop(); }, profile: { cores: CORES, memoryGB: MEM, workers: NW, maxMegapixels: MAXPX / 1e6 } };
 })();
 </script>
+
+<!-- ===== Cultural Musings 3D / AR Studio (inline) =====
+     Adds a "3D / AR Studio" button (bottom-left): view .glb models, AR on phones, QR code, notes, material and day/night swap,
+     real-size scaling, voice commands, and snapshots sent to the PowerPoint / Research / Photo / Video / Speech studios.
+     Loads its 3D viewer library from jsdelivr only when first opened. -->
+<script>
+(function () {
+  'use strict';
+  if (window.CMXR) return;
+  var MV = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@4.0.0/dist/model-viewer.min.js';
+  var QR = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+  var STUDIOS = ['PowerPoint Studio', 'Research Studio', 'Photo Studio', 'Video Studio', 'Speech Studio'];
+
+  function loadScript(src, mod) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement('script'); if (mod) s.type = 'module'; s.src = src;
+      s.onload = res; s.onerror = function () { rej(new Error('Could not load ' + src)); }; document.head.appendChild(s);
+    });
+  }
+  var host = document.createElement('div'); host.id = 'cm-xr-host';
+  var root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = '<style>' +
+    ':host{all:initial}*{box-sizing:border-box}[hidden]{display:none!important}' +
+    '.fab{position:fixed;left:18px;bottom:18px;z-index:2147483000;font:600 13px "Segoe UI",Calibri,sans-serif;color:#fff;background:linear-gradient(#7a4fb5,#52308a);border:1px solid #3b2266;border-radius:4px;padding:9px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}' +
+    'button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #e8a317;outline-offset:1px}' +
+    '.ov{position:fixed;inset:0;z-index:2147483002;background:#ebe7f3;display:none;flex-direction:column;font:13px "Segoe UI",Calibri,sans-serif;color:#221b30}.ov.on{display:flex}' +
+    '.title{background:linear-gradient(#6a43a3,#4a2b7f);color:#fff;padding:7px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:600}.title button{background:transparent;border:0;color:#fff;font-size:20px;cursor:pointer;line-height:1}' +
+    '.ribbon{display:flex;flex-wrap:wrap;background:linear-gradient(#faf8fe,#ddd5ee);border-bottom:1px solid #b3a5d1}' +
+    '.grp{padding:6px 12px 2px;border-right:1px solid #c6bbdc;display:flex;flex-direction:column;justify-content:space-between;min-width:100px}.grp .ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:42px}.grp .lbl{font-size:11px;color:#5a4d78;text-align:center;padding:3px 0}' +
+    'button.b,select,label.b,input.t{font:12.5px "Segoe UI",Calibri,sans-serif;background:linear-gradient(#fff,#e9e2f5);border:1px solid #9a89bf;border-radius:3px;padding:6px 10px;color:#221b30;cursor:pointer}input.t{cursor:text;background:#fff;width:150px}input.n{width:70px}' +
+    'button.b:hover,label.b:hover{background:linear-gradient(#fff6dc,#fbe3a0)}button.b:disabled{opacity:.5;cursor:not-allowed}button.on{background:linear-gradient(#f7d37a,#e8a317)}' +
+    'input[type=file]{position:absolute;opacity:0;width:1px;height:1px}label.chk{display:flex;gap:5px;align-items:center;font-size:12px}input[type=color]{width:34px;height:28px;padding:0;border:1px solid #9a89bf;background:#fff}' +
+    '.stage{flex:1;position:relative;background:#cfc7e0;display:flex}.stage model-viewer{width:100%;height:100%;--poster-color:transparent}' +
+    '.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px;line-height:1.7;color:#3a2f55;pointer-events:none;padding:20px}' +
+    '.qr{position:absolute;right:14px;top:14px;background:#fff;border:1px solid #9a89bf;border-radius:4px;padding:8px;text-align:center;font-size:11.5px;max-width:190px;line-height:1.4}.qr canvas{display:block;margin:0 auto 4px}' +
+    '.hs{background:#fff;border:2px solid #52308a;border-radius:12px;padding:3px 9px;font:12px "Segoe UI",sans-serif;color:#221b30;cursor:default;white-space:nowrap}' +
+    '.stat{padding:6px 14px;background:#ddd5ee;border-top:1px solid #b3a5d1;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12.5px}' +
+    '</style>' +
+    '<button class="fab" id="fab">3D \u00b7 AR Studio</button>' +
+    '<div class="ov" id="ov" role="dialog" aria-label="3D and AR Studio">' +
+    '<div class="title"><span>3D \u00b7 AR Studio \u2014 view, place and share models</span><button id="x" aria-label="Close">\u00d7</button></div>' +
+    '<div class="ribbon">' +
+    '<div class="grp"><div class="ctl"><label class="b">Open model<input type="file" id="file" accept=".glb,.gltf,model/gltf-binary"></label><input class="t" id="url" placeholder="https://\u2026/model.glb" aria-label="Model address"><button class="b" id="load">Load</button></div><div class="lbl">Model (GLB recommended)</div></div>' +
+    '<div class="grp"><div class="ctl"><select id="light" aria-label="Lighting"><option value="day">Day</option><option value="night">Night</option><option value="studio">Studio</option></select><label class="chk"><input type="checkbox" id="rot"> Auto-rotate</label><button class="b" id="reset">Reset view</button></div><div class="lbl">View</div></div>' +
+    '<div class="grp"><div class="ctl"><span id="dim">no model</span><input class="t n" id="real" type="number" min="1" placeholder="width cm" aria-label="Real width in centimetres"><button class="b" id="fit">Set size</button></div><div class="lbl">Size (metres) \u00b7 real width</div></div>' +
+    '<div class="grp"><div class="ctl"><select id="mat" aria-label="Material"></select><input type="color" id="col" value="#b3362b" aria-label="Material colour"></div><div class="lbl">Material swap</div></div>' +
+    '<div class="grp"><div class="ctl"><label class="chk"><input type="checkbox" id="ann"> Add notes</label><input class="t" id="note" value="Note" aria-label="Note text"><button class="b" id="clrn">Clear</button></div><div class="lbl">Annotations (click model)</div></div>' +
+    '<div class="grp"><div class="ctl"><button class="b" id="voice">Voice</button></div><div class="lbl">Speech commands</div></div>' +
+    '<div class="grp"><div class="ctl"><button class="b" id="ar" disabled>View in AR</button><button class="b" id="snap" disabled>Snapshot</button><select id="to" aria-label="Send snapshot to"></select><button class="b" id="send" disabled>Send</button></div><div class="lbl">AR \u00b7 Snapshot \u00b7 Send to studio</div></div>' +
+    '</div>' +
+    '<div class="stage" id="stage"><div class="empty" id="empty">Open a .glb model, or paste its web address and press Load.<br>On an Android phone the AR button places it in your room. On iPhone it opens Quick Look.</div>' +
+    '<div class="qr" id="qr" hidden><canvas id="qrc"></canvas><span>Scan with a phone to open this model in AR</span></div></div>' +
+    '<div class="stat"><span id="st">Ready.</span><span id="fps"></span></div>' +
+    '</div>';
+  var $ = function (id) { return root.getElementById(id); };
+  var mv = null, base = null, curUrl = null, curName = 'model', notes = 0, ar = { webxr: false };
+  function say(t) { $('st').textContent = t; }
+  STUDIOS.forEach(function (s) { var o = document.createElement('option'); o.textContent = s; $('to').appendChild(o); });
+
+  async function ensureViewer() {
+    if (mv) return true;
+    try { if (!customElements.get('model-viewer')) { await loadScript(MV, true); await customElements.whenDefined('model-viewer'); } }
+    catch (e) { say('The 3D viewer library could not load (' + e.message + '). Check the internet connection or the site\u2019s security policy.'); return false; }
+    mv = document.createElement('model-viewer');
+    mv.setAttribute('camera-controls', ''); mv.setAttribute('touch-action', 'pan-y'); mv.setAttribute('shadow-intensity', '1');
+    mv.setAttribute('ar', ''); mv.setAttribute('ar-modes', 'webxr scene-viewer quick-look'); mv.setAttribute('ar-scale', 'auto');
+    mv.setAttribute('environment-image', 'neutral'); mv.setAttribute('alt', '3D model');
+    $('stage').insertBefore(mv, $('stage').firstChild);
+    mv.addEventListener('load', onLoaded);
+    mv.addEventListener('error', function () { say('That file could not be read as a 3D model. Use a .glb file.'); });
+    mv.addEventListener('click', onClick);
+    setLight(); return true;
+  }
+  function onLoaded() {
+    $('empty').hidden = true; var d = mv.getDimensions(); base = { x: d.x, y: d.y, z: d.z };
+    $('dim').textContent = d.x.toFixed(2) + ' \u00d7 ' + d.y.toFixed(2) + ' \u00d7 ' + d.z.toFixed(2) + ' m';
+    var sel = $('mat'); sel.innerHTML = '';
+    (mv.model && mv.model.materials || []).forEach(function (m, i) { var o = document.createElement('option'); o.value = i; o.textContent = m.name || 'Material ' + (i + 1); sel.appendChild(o); });
+    if (!sel.options.length) sel.innerHTML = '<option value="">(no materials)</option>';
+    $('ar').disabled = $('snap').disabled = $('send').disabled = false;
+    say(curName + ' loaded \u00b7 ' + (mv.model && mv.model.materials ? mv.model.materials.length : 0) + ' materials \u00b7 ' + d.x.toFixed(2) + '\u00d7' + d.y.toFixed(2) + '\u00d7' + d.z.toFixed(2) + ' m');
+  }
+  async function loadModel(url, name, shareable) {
+    if (!(await ensureViewer())) return;
+    curUrl = url; curName = name || 'model'; mv.scale = '1 1 1'; mv.src = url; $('empty').hidden = true; say('Loading ' + curName + '\u2026');
+    $('qr').hidden = true; if (shareable) drawQR(url);
+  }
+  async function drawQR(url) {
+    try {
+      if (!window.qrcode) await loadScript(QR);
+      var link = location.origin + location.pathname + '#xr=' + encodeURIComponent(url), q = window.qrcode(0, 'M'); q.addData(link); q.make();
+      var n = q.getModuleCount(), cs = 4, c = $('qrc'); c.width = c.height = (n + 2) * cs; var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#000';
+      for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect((k + 1) * cs, (r + 1) * cs, cs, cs);
+      $('qr').hidden = false;
+    } catch (e) { say('Model loaded, but the QR code could not be made: ' + e.message); }
+  }
+  function okUrl(u) { try { var p = new URL(u, location.href); return p.protocol === 'https:' || p.hostname === 'localhost' || p.hostname === '127.0.0.1' ? p.href : null; } catch (e) { return null; } }
+  $('file').onchange = function (e) { var f = e.target.files[0]; if (f) loadModel(URL.createObjectURL(f), f.name, false); };
+  $('load').onclick = function () { var u = okUrl($('url').value.trim()); if (!u) { say('Use a secure web address (https) that points to a .glb file.'); return; } loadModel(u, u.split('/').pop().split('?')[0] || 'model', true); };
+
+  /* lighting, view, size, material */
+  function setLight() {
+    if (!mv) return; var v = $('light').value;
+    var cfg = { day: ['1', '1', '#cfe3f7'], night: ['0.3', '0.3', '#0b1020'], studio: ['0.9', '1.6', '#ebe7f3'] }[v];
+    mv.setAttribute('exposure', cfg[0]); mv.setAttribute('shadow-intensity', cfg[1]); mv.style.background = cfg[2];
+  }
+  $('light').onchange = setLight;
+  $('rot').onchange = function () { if (mv) { if (this.checked) mv.setAttribute('auto-rotate', ''); else mv.removeAttribute('auto-rotate'); } };
+  $('reset').onclick = function () { if (mv) { mv.cameraOrbit = 'auto auto auto'; mv.cameraTarget = 'auto auto auto'; mv.fieldOfView = 'auto'; } };
+  $('fit').onclick = function () {
+    if (!mv || !mv.loaded) return; var cm = +$('real').value; if (!cm) { say('Type the real width in centimetres.'); return; }
+    var f = (cm / 100) / base.x; mv.scale = f + ' ' + f + ' ' + f;
+    $('dim').textContent = (base.x * f).toFixed(2) + ' \u00d7 ' + (base.y * f).toFixed(2) + ' \u00d7 ' + (base.z * f).toFixed(2) + ' m'; say('Width set to ' + cm + ' cm. AR will place it at this size.');
+  };
+  function swapColour() {
+    if (!mv || !mv.model || $('mat').value === '') return; var m = mv.model.materials[+$('mat').value], h = $('col').value;
+    m.pbrMetallicRoughness.setBaseColorFactor([parseInt(h.substr(1, 2), 16) / 255, parseInt(h.substr(3, 2), 16) / 255, parseInt(h.substr(5, 2), 16) / 255, 1]);
+  }
+  $('col').oninput = swapColour; $('mat').onchange = function () { };
+
+  /* annotations */
+  function onClick(e) {
+    if (!$('ann').checked || !mv.loaded) return; var h = mv.positionAndNormalFromPoint(e.clientX, e.clientY); if (!h) return;
+    var b = document.createElement('button'); b.className = 'hs'; b.slot = 'hotspot-' + (++notes); b.textContent = $('note').value || 'Note';
+    b.setAttribute('data-position', h.position.toString()); b.setAttribute('data-normal', h.normal.toString()); mv.appendChild(b);
+  }
+  $('clrn').onclick = function () { if (mv) mv.querySelectorAll('.hs').forEach(function (n) { n.remove(); }); };
+
+  /* AR, snapshot, send */
+  $('ar').onclick = function () { if (mv && mv.canActivateAR) mv.activateAR(); else say('AR works on a phone: Android Chrome, or iPhone Safari (Quick Look). Scan the QR code with your phone.'); };
+  async function snapshot() { var b = await mv.toBlob({ mimeType: 'image/png' }); return b; }
+  function download(b, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }
+  $('snap').onclick = async function () { var b = await snapshot(); download(b, curName.replace(/\.[^.]+$/, '') + '-view.png'); say('Snapshot saved.'); };
+  $('send').onclick = async function () {
+    var b = await snapshot(), target = $('to').value, ev = new CustomEvent('cm-xr-snapshot', { cancelable: true, detail: { target: target, blob: b, name: curName, model: curUrl } });
+    var handled = !document.dispatchEvent(ev);
+    if (handled) say('Snapshot sent to ' + target + '.'); else { download(b, curName.replace(/\.[^.]+$/, '') + '-for-' + target.split(' ')[0].toLowerCase() + '.png'); say(target + ' is not listening yet, so the snapshot was saved as a file instead.'); }
+  };
+
+  /* voice commands (Chrome / Edge) */
+  var rec = null, SRc = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function command(t) {
+    t = t.toLowerCase(); if (!mv) return;
+    if (/night/.test(t)) { $('light').value = 'night'; setLight(); }
+    else if (/studio/.test(t)) { $('light').value = 'studio'; setLight(); }
+    else if (/day/.test(t)) { $('light').value = 'day'; setLight(); }
+    else if (/stop/.test(t)) { $('rot').checked = false; $('rot').onchange(); }
+    else if (/rotate|spin/.test(t)) { $('rot').checked = true; $('rot').onchange(); }
+    else if (/zoom in|closer/.test(t)) { var o = mv.getCameraOrbit(); mv.cameraOrbit = o.theta + 'rad ' + o.phi + 'rad ' + o.radius * 0.8 + 'm'; }
+    else if (/zoom out|farther|back/.test(t)) { var q = mv.getCameraOrbit(); mv.cameraOrbit = q.theta + 'rad ' + q.phi + 'rad ' + q.radius * 1.25 + 'm'; }
+    else if (/reset/.test(t)) $('reset').onclick();
+    else if (/\bar\b|augmented/.test(t)) $('ar').onclick();
+    else if (/snapshot|photo|capture/.test(t)) $('snap').onclick();
+    else return; say('Voice: \u201c' + t.trim() + '\u201d');
+  }
+  $('voice').onclick = function () {
+    if (!SRc) { say('Voice commands need Chrome or Edge.'); return; }
+    if (rec) { rec.stop(); rec = null; this.classList.remove('on'); say('Voice off.'); return; }
+    rec = new SRc(); rec.continuous = true; rec.lang = navigator.language || 'en-US';
+    rec.onresult = function (e) { command(e.results[e.results.length - 1][0].transcript); };
+    rec.onend = function () { if (rec) try { rec.start(); } catch (x) { } };
+    rec.onerror = function (e) { say('Voice stopped: ' + e.error); };
+    rec.start(); this.classList.add('on'); say('Listening. Say: rotate, stop, zoom in, zoom out, night, day, studio, reset, AR, snapshot.');
+  };
+
+  /* frame-rate meter */
+  var fr = 0, last = performance.now();
+  function tick(now) { fr++; if (now - last >= 1000) { $('fps').textContent = fr + ' fps'; fr = 0; last = now; } if ($('ov').classList.contains('on')) requestAnimationFrame(tick); }
+
+  function open() { $('ov').classList.add('on'); $('x').focus(); last = performance.now(); fr = 0; requestAnimationFrame(tick); }
+  function close() { $('ov').classList.remove('on'); }
+  $('fab').onclick = open; $('x').onclick = close;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  function mount() {
+    document.body.appendChild(host);
+    var m = /[#&]xr=([^&]+)/.exec(location.hash);
+    if (m) { var u = okUrl(decodeURIComponent(m[1])); if (u) { open(); loadModel(u, u.split('/').pop().split('?')[0] || 'model', false); } }
+  }
+  if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+  window.CMXR = { open: open, close: close, load: function (u) { var k = okUrl(u); if (k) { open(); return loadModel(k, k.split('/').pop(), false); } } };
+})();
+</script>  
 </body>
 </html>
