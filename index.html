@@ -5359,6 +5359,40 @@ try{localStorage.setItem('cmx_bd',on?'1':'')}catch(e){}b2.className='cmx-b'+(on?
 b2.onclick=function(){bd(!bdon)};
 try{if(localStorage.getItem('cmx_bd'))bd(true)}catch(e){}
 })();
-</script>
+<script>
+(function () {
+  /* 1) Stop the second (Workspace Plus) intro from firing again */
+  try {
+    var k = 'cm_index';
+    var cur = {};
+    try { cur = JSON.parse(localStorage.getItem(k) || '{}'); } catch (e) {}
+    cur.skip = true;
+    localStorage.setItem(k, JSON.stringify(cur));
+  } catch (e) {}
+
+  /* 2) Reposition the floating buttons so none overlap */
+  function fix() {
+    // Workspace Plus + Sky backdrop (plain elements on the main page)
+    document.querySelectorAll('.cmx-b').forEach(function (b) {
+      if (b.textContent.indexOf('Workspace Plus') === 0) {
+        b.style.cssText += ';right:12px!important;bottom:132px!important;left:auto!important';
+      } else if (b.textContent.indexOf('Sky backdrop') === 0) {
+        b.style.cssText += ';right:12px!important;bottom:92px!important;left:auto!important';
+      }
+    });
+    // Resolution Studio (inside its own Shadow DOM)
+    var rh = document.getElementById('cm-resolution-host');
+    if (rh && rh.shadowRoot) {
+      var fab = rh.shadowRoot.querySelector('.fab');
+      if (fab) fab.style.cssText += ';right:12px!important;bottom:18px!important';
+    }
+    // 3D / AR Studio (also Shadow DOM) stays bottom-left, untouched
+  }
+  // Run now and keep re-applying briefly, since these scripts attach late
+  fix();
+  var tries = 0;
+  var t = setInterval(function () { fix(); if (++tries > 20) clearInterval(t); }, 300);
+})();
+</script> 
 </body>
 </html>
