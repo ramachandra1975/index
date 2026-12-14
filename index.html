@@ -5386,13 +5386,13 @@ try{if(localStorage.getItem('cmx_bd'))bd(true)}catch(e){}
       var fab = rh.shadowRoot.querySelector('.fab');
       if (fab) fab.style.cssText += ';right:12px!important;bottom:18px!important';
     }
-    // 3D / AR Studio (also Shadow DOM) stays bottom-left, untouched
+    // 3D / AR Studio (also Shadow DOM) stays bottom-right above resolution studio , untouched
   }
   // Run now and keep re-applying briefly, since these scripts attach late
   fix();
   var tries = 0;
   var t = setInterval(function () { fix(); if (++tries > 20) clearInterval(t); }, 300);
 })();
-</script> 
+</script>
 </body>
 </html>
