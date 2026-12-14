@@ -5372,14 +5372,7 @@ try{if(localStorage.getItem('cmx_bd'))bd(true)}catch(e){}
 
   /* 2) Reposition the floating buttons so none overlap */
   function fix() {
-    // Workspace Plus + Sky backdrop (plain elements on the main page)
-    document.querySelectorAll('.cmx-b').forEach(function (b) {
-      if (b.textContent.indexOf('Workspace Plus') === 0) {
-        b.style.cssText += ';right:12px!important;bottom:132px!important;left:auto!important';
-      } else if (b.textContent.indexOf('Sky backdrop') === 0) {
-        b.style.cssText += ';right:12px!important;bottom:92px!important;left:auto!important';
-      }
-    });
+ 
     // Resolution Studio (inside its own Shadow DOM)
     var rh = document.getElementById('cm-resolution-host');
     if (rh && rh.shadowRoot) {
