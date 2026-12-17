@@ -7577,5 +7577,105 @@ window.cmvLayers=(g,t)=>{
 };
 })();
 </script>
+  <section id="cmt" style="max-width:960px;margin:24px auto">
+<h2>Scene editor and noise filters</h2>
+<canvas width="1280" height="720" style="width:100%;background:#000"></canvas>
+<p><label>Add scenes <input type="file" data-k="add" accept="video/*,image/*" multiple></label></p>
+<p>Right-click a scene (or tap ⋮) to delete, add, split or move it.</p>
+<div data-k="line" style="display:flex;gap:4px;overflow-x:auto;padding:4px"></div>
+<div data-k="menu" hidden style="position:fixed;z-index:999;background:#222;padding:4px;border-radius:6px"></div>
+<p><label><input type="checkbox" data-k="hum"> Cut low rumble</label>
+<label><input type="checkbox" data-k="hiss"> Cut high hiss</label>
+<label>Noise gate <input type="range" data-k="gate" min="0" max="0.08" step="0.005" value="0"></label></p>
+<p><label>Music (optional) <input type="file" data-k="song" accept="audio/*"></label></p>
+<p><button type="button" data-k="play">Play</button> <button type="button" data-k="stop">Stop</button> <button type="button" data-k="render">Render video</button> <span data-k="msg" role="status"></span></p>
+<script>
+(()=>{
+const root=document.getElementById('cmt'),$=k=>root.querySelector(`[data-k="${k}"]`),cv=root.querySelector('canvas'),g=cv.getContext('2d');
+let scenes=[],run=0,ac,hp,lp,an,gate,out,music,rec,insertAt=null,selected=0;
+function setup(){
+ if(ac)return;
+ ac=new AudioContext();hp=ac.createBiquadFilter();hp.type='highpass';lp=ac.createBiquadFilter();lp.type='lowpass';
+ an=ac.createAnalyser();gate=ac.createGain();out=ac.createMediaStreamDestination();
+ hp.connect(lp).connect(an);lp.connect(gate);gate.connect(ac.destination);gate.connect(out);
+}
+function filters(){if(!ac)return;hp.frequency.value=$('hum').checked?120:10;lp.frequency.value=$('hiss').checked?7000:20000}
+$('hum').onchange=$('hiss').onchange=filters;
+function load(file){
+ return new Promise((ok,no)=>{
+  const video=file.type.startsWith('video'),el=document.createElement(video?'video':'img'),url=URL.createObjectURL(file);
+  el[video?'onloadeddata':'onload']=()=>ok({name:file.name,url,video,el,from:0,to:video?el.duration:4});
+  el.onerror=no;if(video){el.playsInline=true;el.preload='auto'}el.src=url;
+ });
+}
+$('add').onchange=async e=>{
+ let at=insertAt??scenes.length;insertAt=null;
+ for(const f of e.target.files){try{scenes.splice(at++,0,await load(f))}catch{$('msg').textContent='Could not open '+f.name}}
+ e.target.value='';list();
+};
+function show(s){
+ const w=s.el.videoWidth||s.el.naturalWidth,h=s.el.videoHeight||s.el.naturalHeight;if(!w)return;
+ const k=Math.min(1280/w,720/h);g.fillStyle='#000';g.fillRect(0,0,1280,720);g.drawImage(s.el,(1280-w*k)/2,(720-h*k)/2,w*k,h*k);
+}
+function list(){
+ $('line').replaceChildren(...scenes.map((s,i)=>{
+  const d=document.createElement('div');d.style.cssText=`flex:0 0 150px;border:2px solid ${i===selected?'#e0a100':'#888'};border-radius:6px;padding:6px;overflow:hidden;cursor:pointer`;
+  const b=document.createElement('button');b.type='button';b.textContent='⋮';b.setAttribute('aria-label','Scene options');b.onclick=e=>{e.stopPropagation();menu(e,i)};
+  d.append(`${i+1}. ${s.name.slice(0,14)} (${(s.to-s.from).toFixed(1)}s) `,b);
+  d.onclick=()=>{halt();selected=i;list();if(s.video){s.el.onseeked=()=>show(s);s.el.currentTime=s.from+.01}else show(s)};
+  d.oncontextmenu=e=>{e.preventDefault();menu(e,i)};
+  return d;
+ }));
+}
+function menu(e,i){
+ halt();const m=$('menu'),s=scenes[i];
+ const pick=at=>{insertAt=at;$('add').click()};
+ const move=j=>{if(j>=0&&j<scenes.length)[scenes[i],scenes[j]]=[scenes[j],scenes[i]]};
+ const items={'Delete scene':()=>scenes.splice(i,1),'Add scene before':()=>pick(i),'Add scene after':()=>pick(i+1),'Duplicate':async()=>{const blob=await(await fetch(s.url)).blob(),c=await load(new File([blob],s.name,{type:blob.type}));c.from=s.from;c.to=s.to;scenes.splice(i+1,0,c);list()},'Split in half':async()=>{const blob=await(await fetch(s.url)).blob(),c=await load(new File([blob],s.name,{type:blob.type})),mid=(s.from+s.to)/2;c.from=mid;c.to=s.to;s.to=mid;scenes.splice(i+1,0,c);list()},'Move left':()=>move(i-1),'Move right':()=>move(i+1)};
+ m.replaceChildren(...Object.entries(items).map(([n,f])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.style.cssText='display:block;width:100%';b.onclick=()=>{m.hidden=true;f();list()};return b}));
+ m.style.left=Math.min(e.clientX,innerWidth-180)+'px';m.style.top=Math.min(e.clientY,innerHeight-220)+'px';m.hidden=false;
+}
+document.addEventListener('click',e=>{if(!$('menu').contains(e.target))$('menu').hidden=true});
+function halt(){
+ run++;scenes.forEach(s=>s.video&&s.el.pause());
+ if(music){music.stop();music=null}
+ if(rec&&rec.state!=='inactive'){rec.onstop=null;rec.stop();$('msg').textContent='Render cancelled.'}
+}
+async function play(record){
+ if(!scenes.length)return $('msg').textContent='Add a scene first.';
+ halt();const id=run;setup();await ac.resume();filters();
+ const f=$('song').files[0];
+ if(f){try{const b=await ac.decodeAudioData(await f.arrayBuffer());if(id!==run)return;music=ac.createBufferSource();music.buffer=b;music.loop=true;const v=ac.createGain();v.gain.value=.3;music.connect(v);v.connect(ac.destination);v.connect(out);music.start()}catch{$('msg').textContent='Could not use that music file.'}}
+ if(record){
+  const stream=cv.captureStream(30);out.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  const parts=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>parts.push(e.data);
+  rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));a.download='edited.'+(rec.mimeType.includes('mp4')?'mp4':'webm');a.click();$('msg').textContent='Saved.'};
+  rec.start();$('msg').textContent='Rendering…';
+ }
+ const data=new Float32Array(2048);
+ for(const s of scenes){
+  if(id!==run)return;
+  if(s.video){
+   if(!s.wired){ac.createMediaElementSource(s.el).connect(hp);s.wired=true}
+   s.el.currentTime=s.from;await s.el.play().catch(()=>{});
+  }
+  const t0=performance.now();
+  await new Promise(done=>{const tick=()=>{
+   if(id!==run)return done();
+   show(s);an.getFloatTimeDomainData(data);
+   const level=Math.sqrt(data.reduce((a,x)=>a+x*x,0)/data.length);
+   gate.gain.setTargetAtTime(level<+$('gate').value?.05:1,ac.currentTime,.05);
+   if(s.video?s.el.currentTime>=s.to||s.el.ended:performance.now()-t0>=(s.to-s.from)*1000)return done();
+   requestAnimationFrame(tick);
+  };tick()});
+  if(s.video)s.el.pause();
+ }
+ if(id!==run)return;
+ if(music){music.stop();music=null}
+ if(record)rec.stop();
+}
+$('play').onclick=()=>play(false);$('render').onclick=()=>play(true);$('stop').onclick=halt;
+})();
+</script>
 </body>
 </html>
