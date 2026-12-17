@@ -7470,5 +7470,112 @@ window.cmvLayers=(g,t)=>{
 };
 })();
 </script>
+      <section id="cmx" style="max-width:960px;margin:24px auto">
+<h2>Portion, subtitles and music</h2>
+<canvas width="1280" height="720" style="width:100%;background:#000"></canvas>
+<p><label>Video to trim (optional) <input type="file" data-k="video" accept="video/*"></label></p>
+<p><label>Start (s) <input type="number" data-k="from" min="0" step="0.1" value="0"></label>
+<label>End (s) <input type="number" data-k="to" min="0" step="0.1" value="8"></label></p>
+<p>Subtitles, one per line as start-end text:<br><textarea data-k="subs" rows="4" style="width:100%">0-4 Welcome to Cultural Musings</textarea></p>
+<p><label>Built-in music <select data-k="track"></select></label>
+<label>or your own file <input type="file" data-k="song" accept="audio/*"></label></p>
+<p><button type="button" data-k="play">Play music</button> <button type="button" data-k="stop">Stop music</button> <button type="button" data-k="render">Render video</button> <span data-k="msg" role="status"></span></p>
+<script>
+(()=>{
+const root=document.getElementById('cmx'),$=k=>root.querySelector(`[data-k="${k}"]`),cv=root.querySelector('canvas'),g=cv.getContext('2d');
+const ragas={Mohanam:[0,2,4,7,9],Hamsadhwani:[0,2,4,7,11],Mayamalavagowla:[0,1,4,5,7,8,11],Kalyani:[0,2,4,6,7,9,11],Hindolam:[0,3,5,8,10]};
+const voices={'veena style':['sawtooth',900,.6],'flute style':['sine',3000,.45],'nadaswaram style':['square',1800,.3],'jalatarangam style':['triangle',5000,.8]};
+for(const r in ragas)for(const v in voices)$('track').add(new Option(`${r}, ${v}`,`${r}|${v}`));
+let ac,video,start=performance.now(),busy=false;
+const range=()=>{const a=Math.max(0,+$('from').value||0);return[a,Math.max(0,(+$('to').value||0)-a)]};
+const rewind=()=>{start=performance.now();if(video)video.currentTime=range()[0]};
+$('from').onchange=$('to').onchange=rewind;
+$('video').onchange=e=>{const f=e.target.files[0];if(!f)return;const v=document.createElement('video');v.muted=v.loop=v.playsInline=true;v.onloadeddata=()=>{video=v;$('from').value=0;$('to').value=v.duration.toFixed(1);v.play()};v.src=URL.createObjectURL(f)};
+function draw(now){
+ const [from,len]=range();let t=((now-start)/1000)%(len||1);
+ g.clearRect(0,0,1280,720);
+ if(video){
+  if(!video.seeking&&(video.currentTime<from-.1||video.currentTime>=from+len))video.currentTime=from;
+  t=Math.max(0,video.currentTime-from);
+  const s=Math.min(1280/video.videoWidth,720/video.videoHeight),w=video.videoWidth*s,h=video.videoHeight*s;
+  g.drawImage(video,(1280-w)/2,(720-h)/2,w,h);
+ }else{const src=document.querySelector('#cmv canvas');if(src)g.drawImage(src,0,0,1280,720)}
+ if(window.cmvLayers)window.cmvLayers(g,t,len);
+ for(const l of $('subs').value.split('\n')){
+  const m=l.match(/^\s*([\d.]+)\s*-\s*([\d.]+)\s+(.+)/);
+  if(m&&t>=+m[1]&&t<+m[2]){g.save();g.font='36px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#000';g.fillStyle='#fff';g.strokeText(m[3],640,684,1200);g.fillText(m[3],640,684,1200);g.restore()}
+ }
+ requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+function note(out,when,freq,dur,type,cut,vol){
+ const o=ac.createOscillator(),f=ac.createBiquadFilter(),a=ac.createGain();
+ o.type=type;o.frequency.value=freq;f.frequency.value=cut;
+ a.gain.setValueAtTime(.001,when);a.gain.linearRampToValueAtTime(vol,when+.03);a.gain.exponentialRampToValueAtTime(.001,when+dur);
+ o.connect(f).connect(a).connect(out);o.start(when);o.stop(when+dur);
+}
+function compose(out,len){
+ const [r,v]=$('track').value.split('|'),sc=ragas[r],[type,cut,dur]=voices[v],t0=ac.currentTime+.05;
+ const hz=i=>261.6*2**((sc[i%sc.length]+12*Math.floor(i/sc.length))/12);
+ const tune=[0,1,2,3,4,3,2,4,5,4,3,2,1,2,1,0];
+ for(let i=0;i*.3<len;i++){
+  const w=t0+i*.3;
+  note(out,w,hz(tune[i%16]),dur,type,cut,.18);
+  if(i%8===0){note(out,w,130.8,2.6,'sawtooth',500,.07);note(out,w,196,2.6,'sawtooth',500,.05)}
+  if([0,3,4,6].includes(i%8))note(out,w,i%8?180:90,.18,'sine',800,.35);
+ }
+}
+async function audio(out,len){
+ const f=$('song').files[0];
+ if(!f)return compose(out,len);
+ const s=ac.createBufferSource();s.buffer=await ac.decodeAudioData(await f.arrayBuffer());s.loop=true;s.connect(out);s.start();s.stop(ac.currentTime+len);
+}
+const stop=()=>{if(ac)ac.close();ac=null};
+const fail=()=>{busy=false;stop();$('msg').textContent='Could not use that file. Try an MP3.'};
+$('play').onclick=()=>{if(busy)return;stop();ac=new AudioContext();audio(ac.destination,range()[1]).catch(fail)};
+$('stop').onclick=()=>{if(!busy)stop()};
+$('render').onclick=async()=>{
+ if(busy)return;const len=range()[1];
+ if(!len||!$('subs').value.trim())return $('msg').textContent='Set a portion and add subtitles first.';
+ if(!window.MediaRecorder)return $('msg').textContent='Try Chrome or Edge to render.';
+ busy=true;stop();ac=new AudioContext();
+ try{
+  const out=ac.createMediaStreamDestination(),stream=cv.captureStream(30);
+  out.stream.getAudioTracks().forEach(x=>stream.addTrack(x));
+  const rec=new MediaRecorder(stream),parts=[];
+  rec.ondataavailable=e=>parts.push(e.data);
+  rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));a.download='cultural-musings.'+(rec.mimeType.includes('mp4')?'mp4':'webm');a.click();busy=false;stop();$('msg').textContent='Saved.'};
+  rewind();await audio(out,len);rec.start();$('msg').textContent='Rendering…';
+  setTimeout(()=>rec.stop(),len*1000);
+ }catch(e){fail()}
+};
+})();
+</script>
+<section id="cml" style="max-width:960px;margin:24px auto">
+<h2>Layers and keyframes</h2>
+<p>Layers appear on the preview above. Each moves from its start to its end position between its in and out times. Positions are percentages of the picture.</p>
+<div data-k="list"></div>
+<p><button type="button" data-k="add">Add text layer</button></p>
+<script>
+(()=>{
+const root=document.getElementById('cml'),list=root.querySelector('[data-k="list"]');
+const fields=[['Text','text','New layer'],['In (s)','number',0],['Out (s)','number',5],['Start X','number',10],['Start Y','number',50],['End X','number',50],['End Y','number',50],['Start size','number',40],['End size','number',90],['Spin °','number',0],['Colour','color','#ffffff']];
+root.querySelector('[data-k="add"]').onclick=()=>{
+ const row=document.createElement('p');
+ for(const [name,type,val] of fields){const l=document.createElement('label'),i=document.createElement('input');i.type=type;i.value=val;if(type==='number')i.style.width='5em';l.append(name+' ',i);row.append(l,' ')}
+ const x=document.createElement('button');x.type='button';x.textContent='Remove layer';x.onclick=()=>row.remove();row.append(x);list.append(row);
+};
+window.cmvLayers=(g,t)=>{
+ for(const row of list.children){
+  const [text,a,b,x1,y1,x2,y2,s1,s2,spin,col]=[...row.querySelectorAll('input')].map(i=>i.value);
+  if(t<+a||t>+b)continue;
+  const q=(t-a)/((b-a)||1),e=q*q*(3-2*q),mix=(m,n)=>+m+(n-m)*e;
+  g.save();g.translate(12.8*mix(x1,x2),7.2*mix(y1,y2));g.rotate(spin*e*Math.PI/180);
+  g.globalAlpha=Math.min(1,(t-a)*3,(b-t)*3);
+  g.font=`bold ${Math.max(1,mix(s1,s2))}px sans-serif`;g.textAlign='center';g.fillStyle=col;g.fillText(text,0,0);g.restore();
+ }
+};
+})();
+</script>
 </body>
 </html>
