@@ -7577,7 +7577,7 @@ window.cmvLayers=(g,t)=>{
 };
 })();
 </script>
-  <section id="cmt" style="max-width:960px;margin:24px auto">
+ <section id="cmt" style="max-width:960px;margin:24px auto">
 <h2>Scene editor and noise filters</h2>
 <canvas width="1280" height="720" style="width:100%;background:#000"></canvas>
 <p><label>Add scenes <input type="file" data-k="add" accept="video/*,image/*" multiple></label></p>
@@ -7588,6 +7588,8 @@ window.cmvLayers=(g,t)=>{
 <label><input type="checkbox" data-k="hiss"> Cut high hiss</label>
 <label>Noise gate <input type="range" data-k="gate" min="0" max="0.08" step="0.005" value="0"></label></p>
 <p><label>Music (optional) <input type="file" data-k="song" accept="audio/*"></label></p>
+<p>Subtitles, one per line as start-end text, timed across all scenes:<br><textarea data-k="subs" rows="4" style="width:100%" placeholder="0-3 Welcome"></textarea></p>
+<p><label>Thumbnail picture <input type="file" data-k="thumb" accept="image/*"></label></p>
 <p><button type="button" data-k="play">Play</button> <button type="button" data-k="stop">Stop</button> <button type="button" data-k="render">Render video</button> <span data-k="msg" role="status"></span></p>
 <script>
 (()=>{
@@ -7641,8 +7643,23 @@ function halt(){
  if(music){music.stop();music=null}
  if(rec&&rec.state!=='inactive'){rec.onstop=null;rec.stop();$('msg').textContent='Render cancelled.'}
 }
+function subtitle(t){
+ for(const l of $('subs').value.split('\n')){
+  const m=l.match(/^\s*([\d.]+)\s*-\s*([\d.]+)\s+(.+)/);
+  if(m&&t>=+m[1]&&t<+m[2]){g.save();g.font='36px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#000';g.fillStyle='#fff';g.strokeText(m[3],640,684,1200);g.fillText(m[3],640,684,1200);g.restore()}
+ }
+}
 async function play(record){
  if(!scenes.length)return $('msg').textContent='Add a scene first.';
+ let thumb=null;
+ if(record){
+  const missing=[],pic=$('thumb').files[0];
+  if(!scenes.some(s=>s.video))missing.push('a video scene (with its sound)');
+  if(!/^\s*[\d.]+\s*-\s*[\d.]+\s+\S/m.test($('subs').value))missing.push('subtitles');
+  if(!pic)missing.push('a thumbnail');
+  if(missing.length)return $('msg').textContent='Please add: '+missing.join(', ')+'.';
+  try{thumb=await load(pic)}catch{return $('msg').textContent='Could not open the thumbnail.'}
+ }
  halt();const id=run;setup();await ac.resume();filters();
  const f=$('song').files[0];
  if(f){try{const b=await ac.decodeAudioData(await f.arrayBuffer());if(id!==run)return;music=ac.createBufferSource();music.buffer=b;music.loop=true;const v=ac.createGain();v.gain.value=.3;music.connect(v);v.connect(ac.destination);v.connect(out);music.start()}catch{$('msg').textContent='Could not use that music file.'}}
@@ -7652,7 +7669,12 @@ async function play(record){
   rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));a.download='edited.'+(rec.mimeType.includes('mp4')?'mp4':'webm');a.click();$('msg').textContent='Saved.'};
   rec.start();$('msg').textContent='Rendering…';
  }
- const data=new Float32Array(2048);
+  const data=new Float32Array(2048);let done_time=0;
+ if(thumb){
+  show(thumb);
+  cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='thumbnail.png';a.click()});
+  for(const end=performance.now()+1000;performance.now()<end&&id===run;){show(thumb);await new Promise(requestAnimationFrame)}
+ }
  for(const s of scenes){
   if(id!==run)return;
   if(s.video){
@@ -7662,13 +7684,14 @@ async function play(record){
   const t0=performance.now();
   await new Promise(done=>{const tick=()=>{
    if(id!==run)return done();
-   show(s);an.getFloatTimeDomainData(data);
+   show(s);subtitle(done_time+(s.video?Math.max(0,s.el.currentTime-s.from):(performance.now()-t0)/1000));an.getFloatTimeDomainData(data);
    const level=Math.sqrt(data.reduce((a,x)=>a+x*x,0)/data.length);
    gate.gain.setTargetAtTime(level<+$('gate').value?.05:1,ac.currentTime,.05);
    if(s.video?s.el.currentTime>=s.to||s.el.ended:performance.now()-t0>=(s.to-s.from)*1000)return done();
    requestAnimationFrame(tick);
   };tick()});
   if(s.video)s.el.pause();
+  done_time+=s.to-s.from;
  }
  if(id!==run)return;
  if(music){music.stop();music=null}
