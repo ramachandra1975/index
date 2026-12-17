@@ -7052,9 +7052,6 @@ setInterval(function(){var w=find();if(w&&w!==W){W=w;bind()}status(W?'Word edito
 if(document.readyState=='loading')document.addEventListener('DOMContentLoaded',go);else go()
 })();
 </script>
-
-<!-- ===== PART 3: Unequal columns, border art, covers, contents ===== -->
-<!-- Cultural Musings Word Pro 3. Paste once, just before </body>, after the other two snippets. -->
 <style>
 #csx{position:fixed;top:56px;left:360px;width:340px;max-height:86vh;overflow:auto;background:#fff;color:#201f1e;border:1px solid #c8c6c4;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.28);font:12px "Segoe UI",Arial,sans-serif;z-index:2147483000}
 #csx *{box-sizing:border-box}
@@ -7241,6 +7238,129 @@ var iv=setInterval(function(){
  if(!Object.keys(IDS).every(function(k){return $(IDS[k])})){if(Date.now()-t0>12000&&!shown){shown=true;if(cms.toast)cms.toast('Office Suite: panels were not built. Open the console (F12) and send me the red error.',1)}return}
  ensureTabs();build();if(!shown){shown=true;if(cms.toast)cms.toast('Office Suite loaded: use the Office Tools and Word Pro tabs')}
 },700);
+})();
+<!-- Cultural Musings: Video Studio (effects). Paste this whole block where you want it. -->
+<section id="cmv">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins&family=Montserrat&family=Oswald&family=Bebas+Neue&family=Anton&family=Playfair+Display&family=Cinzel&family=Lobster&family=Pacifico&family=Dancing+Script&family=Great+Vibes&family=Merriweather&family=Raleway&family=Roboto+Slab&family=Abril+Fatface&family=Righteous&family=Bangers&family=Monoton&family=Satisfy&family=Caveat&family=Permanent+Marker&family=Orbitron&family=Press+Start+2P&family=Cormorant+Garamond&family=Noto+Serif+Telugu&family=Ramabhadra&family=Noto+Serif+Tamil&family=Noto+Serif+Kannada&family=Noto+Serif+Malayalam&family=Noto+Serif+Devanagari&display=swap">
+<style>
+#cmv{font:inherit;color:inherit;max-width:960px;margin:0 auto}
+#cmv canvas{width:100%;height:auto;background:#000;display:block}
+#cmv .row{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;align-items:center}
+#cmv label{display:flex;gap:6px;align-items:center}
+#cmv button,#cmv select,#cmv input[type=text]{font:inherit;padding:6px 10px}
+</style>
+<h2>Video Studio: effects</h2>
+<canvas width="1280" height="720" aria-label="Preview"></canvas>
+<div class="row">
+ <label>Photo or video <input type="file" data-k="file" accept="image/*,video/*"></label>
+ <label>Background <select data-k="bg"></select></label>
+ <label>Colour look <select data-k="look"></select></label>
+</div>
+<div class="row">
+ <label>Caption <input type="text" data-k="text" value="Cultural Musings"></label>
+ <label>Style <select data-k="anim"><option>Fade in</option><option>Rise</option><option>Typewriter</option></select></label>
+ <label>Font <select data-k="font"></select></label>
+ <label>Size <input type="number" data-k="size" min="1" value="72"></label>
+ <label>Text effect <select data-k="fx"><option>Flat</option><option>3D</option><option>4D</option></select></label>
+ <label>Colour <input type="color" data-k="color" value="#ffd36b"></label>
+</div>
+<div class="row" data-k="swatches" style="gap:4px"></div>
+<div class="row">
+ <label><input type="checkbox" data-k="vig" checked> Vignette</label>
+ <label><input type="checkbox" data-k="light"> Moving light</label>
+ <button type="button" data-k="replay">Replay</button>
+ <button type="button" data-k="png">Save picture</button>
+ <button type="button" data-k="rec">Record video</button>
+ <span data-k="msg" role="status"></span>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('cmv'),$=k=>root.querySelector(`[data-k="${k}"]`);
+const cv=root.querySelector('canvas'),g=cv.getContext('2d'),W=1280,H=720;
+const looks={Natural:'none',Warm:'sepia(.35) saturate(1.4)',Cool:'hue-rotate(15deg) saturate(1.1) brightness(1.05)',Cinema:'contrast(1.25) saturate(.8)',Vivid:'saturate(1.8) contrast(1.1)',Vintage:'sepia(.6) contrast(.9)','Black and white':'grayscale(1) contrast(1.15)',Dreamy:'blur(2px) brightness(1.15)'};
+const palettes={'Temple dusk':['#2b0f3a','#c2482b','#ffb347'],'Kerala green':['#04241c','#0f6b4a','#a8d672'],'Ocean':['#031a33','#0b6e99','#8fe3e8'],'Silk red':['#3a0410','#a10f2b','#f2b84b'],'Night sky':['#000010','#101a4a','#4b3f8f']};
+const motions=['sparks','rays','rings','waves'],bgs={};
+for(const m of motions)for(const n in palettes)bgs[n+' '+m]={c:palettes[n],m};
+for(const n in looks)$('look').add(new Option(n));
+for(const n in bgs)$('bg').add(new Option(n));
+for(const f of ['Poppins', 'Montserrat', 'Oswald', 'Bebas Neue', 'Anton', 'Playfair Display', 'Cinzel', 'Lobster', 'Pacifico', 'Dancing Script', 'Great Vibes', 'Merriweather', 'Raleway', 'Roboto Slab', 'Abril Fatface', 'Righteous', 'Bangers', 'Monoton', 'Satisfy', 'Caveat', 'Permanent Marker', 'Orbitron', 'Press Start 2P', 'Cormorant Garamond', 'Noto Serif Telugu', 'Ramabhadra', 'Noto Serif Tamil', 'Noto Serif Kannada', 'Noto Serif Malayalam', 'Noto Serif Devanagari'])$('font').add(new Option(f));
+for(let i=0;i<30;i++){
+ const h=i<24?i*15:0,l=i<24?60:(i-24)*20,sat=i<24?90:0;
+ const k=sat/100*Math.min(l/100,1-l/100),ch=n=>{const q=(n+h/30)%12;return Math.round(255*(l/100-k*Math.max(-1,Math.min(q-3,9-q,1)))).toString(16).padStart(2,'0')};
+ const hex='#'+ch(0)+ch(8)+ch(4),b=document.createElement('button');
+ b.type='button';b.title=hex;b.setAttribute('aria-label','Text colour '+hex);
+ b.style.cssText=`width:24px;height:24px;padding:0;border:1px solid #888;background:${hex}`;
+ b.onclick=()=>$('color').value=hex;$('swatches').append(b);
+}
+let media=null,url='',start=performance.now(),recording=false;
+const replay=()=>start=performance.now();
+$('replay').onclick=replay;
+$('anim').onchange=$('text').oninput=replay;
+$('bg').onchange=()=>{if(media&&media.pause)media.pause();media=null;$('file').value=''};
+$('file').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(media&&media.pause)media.pause();
+ if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
+ const isV=f.type.startsWith('video'),el=document.createElement(isV?'video':'img');
+ el.onerror=()=>$('msg').textContent='This file could not be opened. Try MP4, WebM, JPG or PNG.';
+ if(isV){el.muted=el.loop=el.playsInline=true;el.onloadeddata=()=>{media=el;el.play();replay()}}
+ else el.onload=()=>{media=el;replay()};
+ el.src=url;
+};
+function draw(now){
+ const t=(now-start)/1000;
+ g.filter=looks[$('look').value];
+ if(media){
+  const w=media.videoWidth||media.naturalWidth,h=media.videoHeight||media.naturalHeight,s=Math.max(W/w,H/h);
+  g.drawImage(media,(W-w*s)/2,(H-h*s)/2,w*s,h*s);
+ }else{
+  const {c,m}=bgs[$('bg').value],gr=g.createLinearGradient(0,0,W*(.6+.4*Math.sin(now/3000)),H);
+  c.forEach((x,i)=>gr.addColorStop(i/2,x));g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.fillStyle=g.strokeStyle='rgba(255,230,170,.3)';g.lineWidth=4;
+  if(m==='sparks')for(let i=0;i<60;i++){g.beginPath();g.arc((i*197)%W,H-((i*83+now/(20+i%7*5))%H),1+i%4,0,7);g.fill()}
+  if(m==='rays')for(let i=0;i<14;i++){const r=i*Math.PI/7+now/6000;g.beginPath();g.moveTo(W/2,H/2);g.arc(W/2,H/2,900,r,r+.15);g.fill()}
+  if(m==='rings')for(let i=0;i<9;i++){g.beginPath();g.arc(W/2,H/2,(i*90+now/25)%810,0,7);g.stroke()}
+  if(m==='waves')for(let j=0;j<6;j++){g.beginPath();for(let x=0;x<=W;x+=20)g.lineTo(x,200+j*90+40*Math.sin(x/130+now/700+j));g.stroke()}
+ }
+ g.filter='none';
+ const glow=(x,y,r,a,b)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(0,0,W,H)};
+ if($('light').checked)glow(W/2+Math.sin(now/1200)*500,200,450,'rgba(255,220,150,.45)','rgba(255,220,150,0)');
+ if($('vig').checked)glow(W/2,H/2,800,'rgba(0,0,0,0)','rgba(0,0,0,.75)');
+ const a=$('anim').value,p=Math.min(t/1.5,1);
+ let text=$('text').value,y=H*.8;
+ if(a==='Typewriter')text=text.slice(0,Math.floor(t*12));
+ if(a==='Rise')y+=(1-p)**3*120;
+ g.save();g.globalAlpha=a==='Typewriter'?1:p;
+ const size=Math.max(1,+$('size').value||72);
+ g.font=`${size}px "${$('font').value}", serif`;
+ g.textAlign='center';g.shadowColor='#000';g.shadowBlur=14;g.fillStyle=$('color').value;
+ const fx=$('fx').value,color=$('color').value;
+ g.translate(W/2,y);
+ let dx=1,dy=1;
+ if(fx==='4D'){const w=now/700;g.transform(1,Math.sin(w)*.05,Math.cos(w)*.12,1,0,0);const z=1+Math.sin(w*1.3)*.08;g.scale(z,z);dx=Math.cos(w)*1.5;dy=Math.sin(w)*1.5}
+ if(fx!=='Flat'){
+  g.shadowBlur=0;
+  for(let i=Math.min(Math.round(size/6),100);i>0;i--){g.fillStyle=color;g.fillText(text,i*dx,i*dy);g.fillStyle='rgba(0,0,0,.55)';g.fillText(text,i*dx,i*dy)}
+  g.fillStyle=color;
+ }
+ g.fillText(text,0,0);g.restore();
+ requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+const save=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('png').onclick=()=>cv.toBlob(b=>save(b,'cultural-musings.png'));
+$('rec').onclick=()=>{
+ if(recording)return;
+ if(!window.MediaRecorder||!cv.captureStream){$('msg').textContent='Recording is not supported in this browser. Try Chrome or Edge.';return}
+ const rec=new MediaRecorder(cv.captureStream(30)),parts=[];
+ const isV=media&&media.tagName==='VIDEO';
+ const secs=isV&&isFinite(media.duration)?media.duration:8;
+ rec.ondataavailable=e=>parts.push(e.data);
+ rec.onstop=()=>{save(new Blob(parts,{type:rec.mimeType}),'cultural-musings.'+(rec.mimeType.includes('mp4')?'mp4':'webm'));recording=false;$('msg').textContent='Saved.'};
+ if(isV)media.currentTime=0;
+ replay();recording=true;rec.start();$('msg').textContent=`Recording ${Math.round(secs)} seconds…`;
+ setTimeout(()=>rec.stop(),secs*1000);
+};
 })();
 </script>
 </body>
