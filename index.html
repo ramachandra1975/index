@@ -6686,9 +6686,6 @@ function start(){teardown(true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script>
-
-<!-- ===== PART 1: Word / Excel / PowerPoint tools ===== -->
-<!-- Cultural Musings Office Pro. Paste once, just before </body>. -->
 <style>
 #cso{position:fixed;top:56px;right:10px;width:316px;max-height:86vh;overflow:auto;background:#fff;color:#201f1e;border:1px solid #c8c6c4;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.28);font:12px "Segoe UI",Arial,sans-serif;z-index:2147483000}
 #cso *{box-sizing:border-box}
@@ -7700,5 +7697,713 @@ async function play(record){
 $('play').onclick=()=>play(false);$('render').onclick=()=>play(true);$('stop').onclick=halt;
 })();
 </script>
+  <!-- ===== Cultural Musings Video Studio: all parts in one. Paste it just before the closing body tag. ===== -->
+
+<!-- ===== 1. Effects (backgrounds, fonts, colours, 3D/4D text) ===== -->
+<!-- Cultural Musings: Video Studio (effects). Paste this whole block where you want it. -->
+<section id="cmv">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins&family=Montserrat&family=Oswald&family=Bebas+Neue&family=Anton&family=Playfair+Display&family=Cinzel&family=Lobster&family=Pacifico&family=Dancing+Script&family=Great+Vibes&family=Merriweather&family=Raleway&family=Roboto+Slab&family=Abril+Fatface&family=Righteous&family=Bangers&family=Monoton&family=Satisfy&family=Caveat&family=Permanent+Marker&family=Orbitron&family=Press+Start+2P&family=Cormorant+Garamond&family=Noto+Serif+Telugu&family=Ramabhadra&family=Noto+Serif+Tamil&family=Noto+Serif+Kannada&family=Noto+Serif+Malayalam&family=Noto+Serif+Devanagari&display=swap">
+<style>
+#cmv{font:inherit;color:inherit;max-width:960px;margin:0 auto}
+#cmv canvas{width:100%;height:auto;background:#000;display:block}
+#cmv .row{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;align-items:center}
+#cmv label{display:flex;gap:6px;align-items:center}
+#cmv button,#cmv select,#cmv input[type=text]{font:inherit;padding:6px 10px}
+</style>
+<h2>Video Studio: effects</h2>
+<canvas width="1280" height="720" aria-label="Preview"></canvas>
+<div class="row">
+ <label>Photo or video <input type="file" data-k="file" accept="image/*,video/*"></label>
+ <label>Background <select data-k="bg"></select></label>
+ <label>Colour look <select data-k="look"></select></label>
+</div>
+<div class="row">
+ <label>Caption <input type="text" data-k="text" value="Cultural Musings"></label>
+ <label>Style <select data-k="anim"><option>Fade in</option><option>Rise</option><option>Typewriter</option></select></label>
+ <label>Font <select data-k="font"></select></label>
+ <label>Size <input type="number" data-k="size" min="1" value="72"></label>
+ <label>Text effect <select data-k="fx"><option>Flat</option><option>3D</option><option>4D</option></select></label>
+ <label>Colour <input type="color" data-k="color" value="#ffd36b"></label>
+</div>
+<div class="row" data-k="swatches" style="gap:4px"></div>
+<div class="row">
+ <label><input type="checkbox" data-k="vig" checked> Vignette</label>
+ <label><input type="checkbox" data-k="light"> Moving light</label>
+ <button type="button" data-k="replay">Replay</button>
+ <button type="button" data-k="png">Save picture</button>
+ <button type="button" data-k="rec">Record video</button>
+ <span data-k="msg" role="status"></span>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('cmv'),$=k=>root.querySelector(`[data-k="${k}"]`);
+const cv=root.querySelector('canvas'),g=cv.getContext('2d'),W=1280,H=720;
+const looks={Natural:'none',Warm:'sepia(.35) saturate(1.4)',Cool:'hue-rotate(15deg) saturate(1.1) brightness(1.05)',Cinema:'contrast(1.25) saturate(.8)',Vivid:'saturate(1.8) contrast(1.1)',Vintage:'sepia(.6) contrast(.9)','Black and white':'grayscale(1) contrast(1.15)',Dreamy:'blur(2px) brightness(1.15)'};
+const palettes={'Temple dusk':['#2b0f3a','#c2482b','#ffb347'],'Kerala green':['#04241c','#0f6b4a','#a8d672'],'Ocean':['#031a33','#0b6e99','#8fe3e8'],'Silk red':['#3a0410','#a10f2b','#f2b84b'],'Night sky':['#000010','#101a4a','#4b3f8f']};
+const motions=['sparks','rays','rings','waves'],bgs={};
+for(const m of motions)for(const n in palettes)bgs[n+' '+m]={c:palettes[n],m};
+for(const n in looks)$('look').add(new Option(n));
+for(const n in bgs)$('bg').add(new Option(n));
+for(const f of ['Poppins', 'Montserrat', 'Oswald', 'Bebas Neue', 'Anton', 'Playfair Display', 'Cinzel', 'Lobster', 'Pacifico', 'Dancing Script', 'Great Vibes', 'Merriweather', 'Raleway', 'Roboto Slab', 'Abril Fatface', 'Righteous', 'Bangers', 'Monoton', 'Satisfy', 'Caveat', 'Permanent Marker', 'Orbitron', 'Press Start 2P', 'Cormorant Garamond', 'Noto Serif Telugu', 'Ramabhadra', 'Noto Serif Tamil', 'Noto Serif Kannada', 'Noto Serif Malayalam', 'Noto Serif Devanagari'])$('font').add(new Option(f));
+for(let i=0;i<30;i++){
+ const h=i<24?i*15:0,l=i<24?60:(i-24)*20,sat=i<24?90:0;
+ const k=sat/100*Math.min(l/100,1-l/100),ch=n=>{const q=(n+h/30)%12;return Math.round(255*(l/100-k*Math.max(-1,Math.min(q-3,9-q,1)))).toString(16).padStart(2,'0')};
+ const hex='#'+ch(0)+ch(8)+ch(4),b=document.createElement('button');
+ b.type='button';b.title=hex;b.setAttribute('aria-label','Text colour '+hex);
+ b.style.cssText=`width:24px;height:24px;padding:0;border:1px solid #888;background:${hex}`;
+ b.onclick=()=>$('color').value=hex;$('swatches').append(b);
+}
+let media=null,url='',start=performance.now(),recording=false;
+const replay=()=>start=performance.now();
+$('replay').onclick=replay;
+$('anim').onchange=$('text').oninput=replay;
+$('bg').onchange=()=>{if(media&&media.pause)media.pause();media=null;$('file').value=''};
+$('file').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ if(media&&media.pause)media.pause();
+ if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
+ const isV=f.type.startsWith('video'),el=document.createElement(isV?'video':'img');
+ el.onerror=()=>$('msg').textContent='This file could not be opened. Try MP4, WebM, JPG or PNG.';
+ if(isV){el.muted=el.loop=el.playsInline=true;el.onloadeddata=()=>{media=el;el.play();replay()}}
+ else el.onload=()=>{media=el;replay()};
+ el.src=url;
+};
+function draw(now){
+ const t=(now-start)/1000;
+ g.filter=looks[$('look').value];
+ if(media){
+  const w=media.videoWidth||media.naturalWidth,h=media.videoHeight||media.naturalHeight,s=Math.max(W/w,H/h);
+  g.drawImage(media,(W-w*s)/2,(H-h*s)/2,w*s,h*s);
+ }else{
+  const {c,m}=bgs[$('bg').value],gr=g.createLinearGradient(0,0,W*(.6+.4*Math.sin(now/3000)),H);
+  c.forEach((x,i)=>gr.addColorStop(i/2,x));g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.fillStyle=g.strokeStyle='rgba(255,230,170,.3)';g.lineWidth=4;
+  if(m==='sparks')for(let i=0;i<60;i++){g.beginPath();g.arc((i*197)%W,H-((i*83+now/(20+i%7*5))%H),1+i%4,0,7);g.fill()}
+  if(m==='rays')for(let i=0;i<14;i++){const r=i*Math.PI/7+now/6000;g.beginPath();g.moveTo(W/2,H/2);g.arc(W/2,H/2,900,r,r+.15);g.fill()}
+  if(m==='rings')for(let i=0;i<9;i++){g.beginPath();g.arc(W/2,H/2,(i*90+now/25)%810,0,7);g.stroke()}
+  if(m==='waves')for(let j=0;j<6;j++){g.beginPath();for(let x=0;x<=W;x+=20)g.lineTo(x,200+j*90+40*Math.sin(x/130+now/700+j));g.stroke()}
+ }
+ g.filter='none';
+ const glow=(x,y,r,a,b)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(0,0,W,H)};
+ if($('light').checked)glow(W/2+Math.sin(now/1200)*500,200,450,'rgba(255,220,150,.45)','rgba(255,220,150,0)');
+ if($('vig').checked)glow(W/2,H/2,800,'rgba(0,0,0,0)','rgba(0,0,0,.75)');
+ const a=$('anim').value,p=Math.min(t/1.5,1);
+ let text=$('text').value,y=H*.8;
+ if(a==='Typewriter')text=text.slice(0,Math.floor(t*12));
+ if(a==='Rise')y+=(1-p)**3*120;
+ g.save();g.globalAlpha=a==='Typewriter'?1:p;
+ const size=Math.max(1,+$('size').value||72);
+ g.font=`${size}px "${$('font').value}", serif`;
+ g.textAlign='center';g.shadowColor='#000';g.shadowBlur=14;g.fillStyle=$('color').value;
+ const fx=$('fx').value,color=$('color').value;
+ g.translate(W/2,y);
+ let dx=1,dy=1;
+ if(fx==='4D'){const w=now/700;g.transform(1,Math.sin(w)*.05,Math.cos(w)*.12,1,0,0);const z=1+Math.sin(w*1.3)*.08;g.scale(z,z);dx=Math.cos(w)*1.5;dy=Math.sin(w)*1.5}
+ if(fx!=='Flat'){
+  g.shadowBlur=0;
+  for(let i=Math.min(Math.round(size/6),100);i>0;i--){g.fillStyle=color;g.fillText(text,i*dx,i*dy);g.fillStyle='rgba(0,0,0,.55)';g.fillText(text,i*dx,i*dy)}
+  g.fillStyle=color;
+ }
+ g.fillText(text,0,0);g.restore();
+ requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+const save=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('png').onclick=()=>cv.toBlob(b=>save(b,'cultural-musings.png'));
+$('rec').onclick=()=>{
+ if(recording)return;
+ if(!window.MediaRecorder||!cv.captureStream){$('msg').textContent='Recording is not supported in this browser. Try Chrome or Edge.';return}
+ const rec=new MediaRecorder(cv.captureStream(30)),parts=[];
+ const isV=media&&media.tagName==='VIDEO';
+ const secs=isV&&isFinite(media.duration)?media.duration:8;
+ rec.ondataavailable=e=>parts.push(e.data);
+ rec.onstop=()=>{save(new Blob(parts,{type:rec.mimeType}),'cultural-musings.'+(rec.mimeType.includes('mp4')?'mp4':'webm'));recording=false;$('msg').textContent='Saved.'};
+ if(isV)media.currentTime=0;
+ replay();recording=true;rec.start();$('msg').textContent=`Recording ${Math.round(secs)} seconds…`;
+ setTimeout(()=>rec.stop(),secs*1000);
+};
+})();
+</script>
+</section>
+
+<!-- ===== 2. Portion, subtitles and music ===== -->
+<section id="cmx" style="max-width:960px;margin:24px auto">
+<h2>Portion, subtitles and music</h2>
+<canvas width="1280" height="720" style="width:100%;background:#000"></canvas>
+<p><label>Video to trim (optional) <input type="file" data-k="video" accept="video/*"></label></p>
+<p><label>Start (s) <input type="number" data-k="from" min="0" step="0.1" value="0"></label>
+<label>End (s) <input type="number" data-k="to" min="0" step="0.1" value="8"></label></p>
+<p>Subtitles, one per line as start-end text:<br><textarea data-k="subs" rows="4" style="width:100%">0-4 Welcome to Cultural Musings</textarea></p>
+<p><label>Built-in music <select data-k="track"></select></label>
+<label>or your own file <input type="file" data-k="song" accept="audio/*"></label></p>
+<p><button type="button" data-k="play">Play music</button> <button type="button" data-k="stop">Stop music</button> <button type="button" data-k="render">Render video</button> <span data-k="msg" role="status"></span></p>
+<script>
+(()=>{
+const root=document.getElementById('cmx'),$=k=>root.querySelector(`[data-k="${k}"]`),cv=root.querySelector('canvas'),g=cv.getContext('2d');
+const ragas={Mohanam:[0,2,4,7,9],Hamsadhwani:[0,2,4,7,11],Mayamalavagowla:[0,1,4,5,7,8,11],Kalyani:[0,2,4,6,7,9,11],Hindolam:[0,3,5,8,10]};
+const voices={'veena style':['sawtooth',900,.6],'flute style':['sine',3000,.45],'nadaswaram style':['square',1800,.3],'jalatarangam style':['triangle',5000,.8]};
+for(const r in ragas)for(const v in voices)$('track').add(new Option(`${r}, ${v}`,`${r}|${v}`));
+let ac,video,start=performance.now(),busy=false;
+const range=()=>{const a=Math.max(0,+$('from').value||0);return[a,Math.max(0,(+$('to').value||0)-a)]};
+const rewind=()=>{start=performance.now();if(video)video.currentTime=range()[0]};
+$('from').onchange=$('to').onchange=rewind;
+$('video').onchange=e=>{const f=e.target.files[0];if(!f)return;const v=document.createElement('video');v.muted=v.loop=v.playsInline=true;v.onloadeddata=()=>{video=v;$('from').value=0;$('to').value=v.duration.toFixed(1);v.play()};v.src=URL.createObjectURL(f)};
+function draw(now){
+ const [from,len]=range();let t=((now-start)/1000)%(len||1);
+ g.clearRect(0,0,1280,720);
+ if(video){
+  if(!video.seeking&&(video.currentTime<from-.1||video.currentTime>=from+len))video.currentTime=from;
+  t=Math.max(0,video.currentTime-from);
+  const s=Math.min(1280/video.videoWidth,720/video.videoHeight),w=video.videoWidth*s,h=video.videoHeight*s;
+  g.drawImage(video,(1280-w)/2,(720-h)/2,w,h);
+ }else{const src=document.querySelector('#cmv canvas');if(src)g.drawImage(src,0,0,1280,720)}
+ if(window.cmvLayers)window.cmvLayers(g,t,len);
+ for(const l of $('subs').value.split('\n')){
+  const m=l.match(/^\s*([\d.]+)\s*-\s*([\d.]+)\s+(.+)/);
+  if(m&&t>=+m[1]&&t<+m[2]){g.save();g.font='36px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#000';g.fillStyle='#fff';g.strokeText(m[3],640,684,1200);g.fillText(m[3],640,684,1200);g.restore()}
+ }
+ requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+function note(out,when,freq,dur,type,cut,vol){
+ const o=ac.createOscillator(),f=ac.createBiquadFilter(),a=ac.createGain();
+ o.type=type;o.frequency.value=freq;f.frequency.value=cut;
+ a.gain.setValueAtTime(.001,when);a.gain.linearRampToValueAtTime(vol,when+.03);a.gain.exponentialRampToValueAtTime(.001,when+dur);
+ o.connect(f).connect(a).connect(out);o.start(when);o.stop(when+dur);
+}
+function compose(out,len){
+ const [r,v]=$('track').value.split('|'),sc=ragas[r],[type,cut,dur]=voices[v],t0=ac.currentTime+.05;
+ const hz=i=>261.6*2**((sc[i%sc.length]+12*Math.floor(i/sc.length))/12);
+ const tune=[0,1,2,3,4,3,2,4,5,4,3,2,1,2,1,0];
+ for(let i=0;i*.3<len;i++){
+  const w=t0+i*.3;
+  note(out,w,hz(tune[i%16]),dur,type,cut,.18);
+  if(i%8===0){note(out,w,130.8,2.6,'sawtooth',500,.07);note(out,w,196,2.6,'sawtooth',500,.05)}
+  if([0,3,4,6].includes(i%8))note(out,w,i%8?180:90,.18,'sine',800,.35);
+ }
+}
+async function audio(out,len){
+ const f=$('song').files[0];
+ if(!f)return compose(out,len);
+ const s=ac.createBufferSource();s.buffer=await ac.decodeAudioData(await f.arrayBuffer());s.loop=true;s.connect(out);s.start();s.stop(ac.currentTime+len);
+}
+const stop=()=>{if(ac)ac.close();ac=null};
+const fail=()=>{busy=false;stop();$('msg').textContent='Could not use that file. Try an MP3.'};
+$('play').onclick=()=>{if(busy)return;stop();ac=new AudioContext();audio(ac.destination,range()[1]).catch(fail)};
+$('stop').onclick=()=>{if(!busy)stop()};
+$('render').onclick=async()=>{
+ if(busy)return;const len=range()[1];
+ if(!len||!$('subs').value.trim())return $('msg').textContent='Set a portion and add subtitles first.';
+ if(!window.MediaRecorder)return $('msg').textContent='Try Chrome or Edge to render.';
+ busy=true;stop();ac=new AudioContext();
+ try{
+  const out=ac.createMediaStreamDestination(),stream=cv.captureStream(30);
+  out.stream.getAudioTracks().forEach(x=>stream.addTrack(x));
+  const rec=new MediaRecorder(stream),parts=[];
+  rec.ondataavailable=e=>parts.push(e.data);
+  rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));a.download='cultural-musings.'+(rec.mimeType.includes('mp4')?'mp4':'webm');a.click();busy=false;stop();$('msg').textContent='Saved.'};
+  rewind();await audio(out,len);rec.start();$('msg').textContent='Rendering…';
+  setTimeout(()=>rec.stop(),len*1000);
+ }catch(e){fail()}
+};
+})();
+</script>
+</section>
+
+<!-- ===== 3. Layers, presets and effects ===== -->
+<section id="cml" style="max-width:960px;margin:24px auto">
+<h2>Layers, presets and effects</h2>
+<p>Layers appear on the part 2 preview and in part 4 during Play.</p>
+<p><label>Preset text <input type="text" data-k="ptext" value="Cultural Musings"></label>
+<button type="button" data-p="intro">Intro</button> <button type="button" data-p="outro">Outro</button> <button type="button" data-p="caption">Caption</button></p>
+<p>Camera: <label>start zoom % <input type="number" data-k="z1" value="100" style="width:5em"></label> <label>end zoom % <input type="number" data-k="z2" value="100" style="width:5em"></label> <label>pan % <input type="number" data-k="pan" value="0" style="width:5em"></label> <label>over seconds <input type="number" data-k="dur" value="8" style="width:5em"></label></p>
+<p><label>New layer <select data-k="type"><option>text</option><option>picture or video</option><option>box</option><option>sparks</option><option>petals</option><option>lamp glow</option><option>light sweep</option></select></label> <button type="button" data-k="add">Add layer</button> <button type="button" data-k="clear">Remove all</button></p>
+<div data-k="list"></div>
+<script>
+(()=>{
+const root=document.getElementById('cml'),$=k=>root.querySelector(`[data-k="${k}"]`);
+let layers=[],group='';
+function add(type,o={}){
+ const L={type,text:'New text',color:type==='petals'?'#ff7aa2':'#ffd36b',in:0,out:8,depth:1,ease:'smooth',mask:'none',green:false,keys:'0 50 50 100 100 0',group,...o};
+ const box=document.createElement('fieldset');box.innerHTML=`<legend>${type}</legend>`;
+ const field=(name,label,tag='input',kind='text',opts)=>{
+  const l=document.createElement('label'),i=document.createElement(tag);l.style.marginRight='10px';
+  if(opts)opts.forEach(v=>i.add(new Option(v)));else if(tag==='input')i.type=kind;
+  if(kind==='checkbox')i.checked=L[name];else if(kind!=='file')i.value=L[name];
+  i.oninput=()=>L[name]=kind==='checkbox'?i.checked:i.value;
+  l.append(label+' ',i);box.append(l);return i;
+ };
+ if(type==='text')field('text','Text');
+ if(type==='picture or video'){
+  field('file','File','input','file').onchange=e=>{
+   const f=e.target.files[0];if(!f)return;const v=f.type.startsWith('video'),m=document.createElement(v?'video':'img');
+   if(v){m.muted=m.loop=m.playsInline=m.autoplay=true}m.src=URL.createObjectURL(f);L.media=m;if(v)m.play();
+  };
+  field('mask','Mask','select','text',['none','circle','rounded','diamond']);
+  field('green','Remove green screen','input','checkbox');
+ }
+ field('color','Colour','input','color');field('in','In (s)','input','number');field('out','Out (s)','input','number');
+ field('depth','Depth (0.2 far, 1 normal, 2 near)','input','number');
+ field('ease','Easing','select','text',['smooth','linear','ease in','ease out','bounce']);
+ const p=document.createElement('div');p.textContent='Keyframes, one per line: time x% y% scale% opacity% rotation°';box.append(p);
+ const k=field('keys','','textarea');k.rows=3;k.style.width='22em';
+ const x=document.createElement('button');x.type='button';x.textContent='Remove layer';x.onclick=()=>{layers=layers.filter(a=>a!==L);box.remove()};box.append(x);
+ L.box=box;layers.push(L);$('list').append(box);
+}
+const clear=()=>{layers=[];$('list').replaceChildren()};
+$('add').onclick=()=>add($('type').value);$('clear').onclick=clear;
+const presets={
+ intro:t=>{add('light sweep',{out:3});add('sparks');add('text',{text:t,out:5,ease:'ease out',keys:'0 50 70 60 0 0\n1.2 50 50 120 100 0\n5 50 50 130 100 0'})},
+ outro:t=>{add('lamp glow');add('petals');add('text',{text:t,keys:'0 50 50 130 0 0\n1 50 50 110 100 0\n6 50 50 100 100 0\n8 50 45 80 0 0'})},
+ caption:t=>{add('box',{color:'#7a1024',out:6,keys:'0 -30 80 100 100 0\n0.6 28 80 100 100 0'});add('text',{text:t,color:'#ffffff',out:6,keys:'0 -30 80 55 100 0\n0.8 28 80 55 100 0'})}
+};
+root.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
+ group=b.dataset.p;
+ layers=layers.filter(L=>L.group!==group||(L.box.remove(),false));
+ presets[group]($('ptext').value);group='';
+});
+const eases={smooth:q=>q*q*(3-2*q),linear:q=>q,'ease in':q=>q*q,'ease out':q=>1-(1-q)**2,bounce:q=>1-Math.abs(Math.cos(q*Math.PI*2.5))*(1-q)};
+function at(L,t){
+ const k=L.keys.trim().split('\n').map(l=>l.trim().split(/\s+/).map(Number)).filter(a=>a.length>=3&&a.every(isFinite)).sort((a,b)=>a[0]-b[0]).map(a=>[a[0],a[1],a[2],a[3]??100,a[4]??100,a[5]??0]);
+ if(!k.length)return[0,50,50,100,100,0];
+ let i=k.findIndex(a=>a[0]>t);
+ if(i===0)return k[0];if(i<0)return k[k.length-1];
+ const a=k[i-1],b=k[i],e=eases[L.ease]((t-a[0])/(b[0]-a[0]));
+ return a.map((v,j)=>v+(b[j]-v)*e);
+}
+const work=document.createElement('canvas'),w2=work.getContext('2d',{willReadFrequently:true});
+function picture(g,L){
+ const m=L.media;if(!m)return;const mw=m.videoWidth||m.naturalWidth,mh=m.videoHeight||m.naturalHeight;if(!mw)return;
+ const w=480,h=w*mh/mw;let src=m;
+ if(L.green){
+  work.width=w;work.height=h;w2.drawImage(m,0,0,w,h);const d=w2.getImageData(0,0,work.width,work.height),p=d.data;
+  for(let i=0;i<p.length;i+=4)if(p[i+1]>90&&p[i+1]>p[i]*1.35&&p[i+1]>p[i+2]*1.35)p[i+3]=0;
+  w2.putImageData(d,0,0);src=work;
+ }
+ if(L.mask!=='none'){
+  g.beginPath();
+  if(L.mask==='circle')g.arc(0,0,Math.min(w,h)/2,0,7);
+  if(L.mask==='rounded')g.roundRect(-w/2,-h/2,w,h,40);
+  if(L.mask==='diamond'){g.moveTo(0,-h/2);g.lineTo(w/2,0);g.lineTo(0,h/2);g.lineTo(-w/2,0)}
+  g.clip();
+ }
+ g.drawImage(src,-w/2,-h/2,w,h);
+}
+function effect(g,L,t){
+ g.fillStyle=L.color;
+ if(L.type==='sparks'||L.type==='petals'){
+  const petal=L.type==='petals';
+  for(let i=0;i<50;i++){const x=(i*211+Math.sin(t+i)*40)%1280,y=(i*97+t*(40+i%5*20))%720;g.beginPath();g.ellipse(x-640,(petal?y:720-y)-360,petal?12:3,petal?6:3,t+i,0,7);g.fill()}
+ }else if(L.type==='lamp glow'){
+  const r=g.createRadialGradient(0,0,0,0,0,420);r.addColorStop(0,L.color+'aa');r.addColorStop(1,L.color+'00');g.globalAlpha*=.85+Math.sin(t*7)*.15;g.fillStyle=r;g.fillRect(-640,-360,1280,720);
+ }else{
+  const x=(t*600)%2000-1000,r=g.createLinearGradient(x-150,0,x+150,0);r.addColorStop(0,L.color+'00');r.addColorStop(.5,L.color+'99');r.addColorStop(1,L.color+'00');g.fillStyle=r;g.fillRect(-640,-360,1280,720);
+ }
+}
+window.cmvLayers=(g,t)=>{
+ const q=eases.smooth(Math.min(1,t/(+$('dur').value||8))),z=(+$('z1').value*(1-q)+ +$('z2').value*q)/100,pan=+$('pan').value*12.8*q;
+ for(const L of [...layers].sort((a,b)=>a.depth-b.depth)){
+  if(t<+L.in||t>+L.out)continue;
+  const [,x,y,s,o,r]=at(L,t),d=+L.depth||1,zoom=Math.max(0,1+(z-1)*d);
+  g.save();g.translate(640-pan*d,360);g.scale(zoom,zoom);
+  g.translate((x-50)*12.8,(y-50)*7.2);g.rotate(r*Math.PI/180);g.scale(Math.max(0,s/100),Math.max(0,s/100));
+  g.globalAlpha=Math.max(0,Math.min(1,o/100));
+  if(L.type==='text'){g.font='bold 72px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=L.color;g.shadowColor='#000';g.shadowBlur=10;g.fillText(L.text,0,0)}
+  else if(L.type==='box'){g.fillStyle=L.color;g.fillRect(-300,-50,600,100)}
+  else if(L.type==='picture or video')picture(g,L);
+  else effect(g,L,t);
+  g.restore();
+ }
+};
+})();
+</script>
+</section>
+
+<!-- ===== 4. Scene editor and noise filters ===== -->
+<section id="cmt" style="max-width:960px;margin:24px auto">
+<h2>Scene editor and noise filters</h2>
+<canvas width="1280" height="720" style="width:100%;background:#000"></canvas>
+<p><label>Add scenes <input type="file" data-k="add" accept="video/*,image/*" multiple></label></p>
+<p>Right-click a scene (or tap ⋮) to delete, add, split or move it.</p>
+<div data-k="line" style="display:flex;gap:4px;overflow-x:auto;padding:4px"></div>
+<div data-k="menu" hidden style="position:fixed;z-index:999;background:#222;padding:4px;border-radius:6px"></div>
+<p><label><input type="checkbox" data-k="hum"> Cut low rumble</label>
+<label><input type="checkbox" data-k="hiss"> Cut high hiss</label>
+<label>Noise gate <input type="range" data-k="gate" min="0" max="0.08" step="0.005" value="0"></label></p>
+<p><label>Music (optional) <input type="file" data-k="song" accept="audio/*"></label></p>
+<p>Subtitles, one per line as start-end text, timed across all scenes:<br><textarea data-k="subs" rows="4" style="width:100%" placeholder="0-3 Welcome"></textarea></p>
+<p><label>Thumbnail picture <input type="file" data-k="thumb" accept="image/*"></label></p>
+<p><button type="button" data-k="play">Play</button> <button type="button" data-k="stop">Stop</button> <button type="button" data-k="render">Render video</button> <span data-k="msg" role="status"></span></p>
+<script>
+(()=>{
+const root=document.getElementById('cmt'),$=k=>root.querySelector(`[data-k="${k}"]`),cv=root.querySelector('canvas'),g=cv.getContext('2d');
+let scenes=[],run=0,ac,hp,lp,an,gate,out,music,rec,insertAt=null,selected=0;
+function setup(){
+ if(ac)return;
+ ac=new AudioContext();hp=ac.createBiquadFilter();hp.type='highpass';lp=ac.createBiquadFilter();lp.type='lowpass';
+ an=ac.createAnalyser();gate=ac.createGain();out=ac.createMediaStreamDestination();
+ hp.connect(lp).connect(an);lp.connect(gate);gate.connect(ac.destination);gate.connect(out);
+}
+function filters(){if(!ac)return;hp.frequency.value=$('hum').checked?120:10;lp.frequency.value=$('hiss').checked?7000:20000}
+$('hum').onchange=$('hiss').onchange=filters;
+function load(file){
+ return new Promise((ok,no)=>{
+  const video=file.type.startsWith('video'),el=document.createElement(video?'video':'img'),url=URL.createObjectURL(file);
+  el[video?'onloadeddata':'onload']=()=>ok({name:file.name,url,video,el,from:0,to:video?el.duration:4});
+  el.onerror=no;if(video){el.playsInline=true;el.preload='auto'}el.src=url;
+ });
+}
+$('add').onchange=async e=>{
+ let at=insertAt??scenes.length;insertAt=null;
+ for(const f of e.target.files){try{scenes.splice(at++,0,await load(f))}catch{$('msg').textContent='Could not open '+f.name}}
+ e.target.value='';list();
+};
+function show(s){
+ const w=s.el.videoWidth||s.el.naturalWidth,h=s.el.videoHeight||s.el.naturalHeight;if(!w)return;
+ const k=Math.min(1280/w,720/h);g.fillStyle='#000';g.fillRect(0,0,1280,720);g.drawImage(s.el,(1280-w*k)/2,(720-h*k)/2,w*k,h*k);
+}
+function list(){
+ $('line').replaceChildren(...scenes.map((s,i)=>{
+  const d=document.createElement('div');d.style.cssText=`flex:0 0 150px;border:2px solid ${i===selected?'#e0a100':'#888'};border-radius:6px;padding:6px;overflow:hidden;cursor:pointer`;
+  const b=document.createElement('button');b.type='button';b.textContent='⋮';b.setAttribute('aria-label','Scene options');b.onclick=e=>{e.stopPropagation();menu(e,i)};
+  d.append(`${i+1}. ${s.name.slice(0,14)} (${(s.to-s.from).toFixed(1)}s) `,b);
+  d.onclick=()=>{halt();selected=i;list();if(s.video){s.el.onseeked=()=>show(s);s.el.currentTime=s.from+.01}else show(s)};
+  d.oncontextmenu=e=>{e.preventDefault();menu(e,i)};
+  return d;
+ }));
+}
+function menu(e,i){
+ halt();const m=$('menu'),s=scenes[i];
+ const pick=at=>{insertAt=at;$('add').click()};
+ const move=j=>{if(j>=0&&j<scenes.length)[scenes[i],scenes[j]]=[scenes[j],scenes[i]]};
+ const items={'Delete scene':()=>scenes.splice(i,1),'Add scene before':()=>pick(i),'Add scene after':()=>pick(i+1),'Duplicate':async()=>{const blob=await(await fetch(s.url)).blob(),c=await load(new File([blob],s.name,{type:blob.type}));c.from=s.from;c.to=s.to;scenes.splice(i+1,0,c);list()},'Split in half':async()=>{const blob=await(await fetch(s.url)).blob(),c=await load(new File([blob],s.name,{type:blob.type})),mid=(s.from+s.to)/2;c.from=mid;c.to=s.to;s.to=mid;scenes.splice(i+1,0,c);list()},'Move left':()=>move(i-1),'Move right':()=>move(i+1)};
+ m.replaceChildren(...Object.entries(items).map(([n,f])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.style.cssText='display:block;width:100%';b.onclick=()=>{m.hidden=true;f();list()};return b}));
+ m.style.left=Math.min(e.clientX,innerWidth-180)+'px';m.style.top=Math.min(e.clientY,innerHeight-220)+'px';m.hidden=false;
+}
+document.addEventListener('click',e=>{if(!$('menu').contains(e.target))$('menu').hidden=true});
+function halt(){
+ run++;scenes.forEach(s=>s.video&&s.el.pause());
+ if(music){music.stop();music=null}
+ if(rec&&rec.state!=='inactive'){rec.onstop=null;rec.stop();$('msg').textContent='Render cancelled.'}
+}
+function subtitle(t){
+ for(const l of $('subs').value.split('\n')){
+  const m=l.match(/^\s*([\d.]+)\s*-\s*([\d.]+)\s+(.+)/);
+  if(m&&t>=+m[1]&&t<+m[2]){g.save();g.font='36px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#000';g.fillStyle='#fff';g.strokeText(m[3],640,684,1200);g.fillText(m[3],640,684,1200);g.restore()}
+ }
+}
+async function play(record){
+ if(!scenes.length)return $('msg').textContent='Add a scene first.';
+ let thumb=null;
+ if(record){
+  const missing=[],pic=$('thumb').files[0];
+  if(!scenes.some(s=>s.video))missing.push('a video scene (with its sound)');
+  if(!/^\s*[\d.]+\s*-\s*[\d.]+\s+\S/m.test($('subs').value))missing.push('subtitles');
+  if(!pic)missing.push('a thumbnail');
+  if(missing.length)return $('msg').textContent='Please add: '+missing.join(', ')+'.';
+  try{thumb=await load(pic)}catch{return $('msg').textContent='Could not open the thumbnail.'}
+ }
+ halt();const id=run;setup();await ac.resume();filters();
+ const f=$('song').files[0];
+ if(f){try{const b=await ac.decodeAudioData(await f.arrayBuffer());if(id!==run)return;music=ac.createBufferSource();music.buffer=b;music.loop=true;const v=ac.createGain();v.gain.value=.3;music.connect(v);v.connect(ac.destination);v.connect(out);music.start()}catch{$('msg').textContent='Could not use that music file.'}}
+ if(record){
+  const stream=cv.captureStream(30);out.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  const parts=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>parts.push(e.data);
+  rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));a.download='edited.'+(rec.mimeType.includes('mp4')?'mp4':'webm');a.click();$('msg').textContent='Saved.'};
+  rec.start();$('msg').textContent='Rendering…';
+ }
+  const data=new Float32Array(2048);let done_time=0;
+ if(thumb){
+  show(thumb);
+  cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='thumbnail.png';a.click()});
+  for(const end=performance.now()+1000;performance.now()<end&&id===run;){show(thumb);await new Promise(requestAnimationFrame)}
+ }
+ for(const s of scenes){
+  if(id!==run)return;
+  if(s.video){
+   if(!s.wired){ac.createMediaElementSource(s.el).connect(hp);s.wired=true}
+   s.el.currentTime=s.from;await s.el.play().catch(()=>{});
+  }
+  const t0=performance.now();
+  await new Promise(done=>{const tick=()=>{
+   if(id!==run)return done();
+   show(s);const now_t=done_time+(s.video?Math.max(0,s.el.currentTime-s.from):(performance.now()-t0)/1000);window.cmvLayers?.(g,now_t);subtitle(now_t);an.getFloatTimeDomainData(data);
+   const level=Math.sqrt(data.reduce((a,x)=>a+x*x,0)/data.length);
+   gate.gain.setTargetAtTime(level<+$('gate').value?.05:1,ac.currentTime,.05);
+   if(s.video?s.el.currentTime>=s.to||s.el.ended:performance.now()-t0>=(s.to-s.from)*1000)return done();
+   requestAnimationFrame(tick);
+  };tick()});
+  if(s.video)s.el.pause();
+  done_time+=s.to-s.from;
+ }
+ if(id!==run)return;
+ if(music){music.stop();music=null}
+ if(record)rec.stop();
+}
+$('play').onclick=()=>play(false);$('render').onclick=()=>play(true);$('stop').onclick=halt;
+})();
+</script>
+</section>
+
+<!-- ===== 5. 3D Studio (version 5) ===== -->
+<section id="cm3" style="max-width:1100px;margin:24px auto">
+<h2>3D Studio</h2>
+<div data-k="tabs" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px"></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<canvas data-k="cv" width="800" height="500" style="flex:1 1 520px;max-width:100%;background:#222;touch-action:none"></canvas>
+<div data-k="panel" style="flex:1 1 240px"></div></div>
+<p data-k="msg" role="status"></p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const root=document.getElementById('cm3'),$=k=>root.querySelector(`[data-k="${k}"]`);
+if(!window.THREE){$('msg').textContent='3D library could not load. Check your internet connection.';return}
+const cv=$('cv'),r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true}),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1.6,.1,500);
+sc.background=new THREE.Color(0x222222);const grid=new THREE.GridHelper(20,20,0x666666,0x444444);sc.add(grid);
+const amb=new THREE.AmbientLight(0xffffff,.4),sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(5,8,5);sc.add(amb,sun);
+r.shadowMap.enabled=true;sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15});sun.shadow.camera.updateProjectionMatrix();
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShadowMaterial({opacity:.35}));gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;sc.add(gnd);
+const reg=o=>{snap();o.userData.keys=[];sc.add(o);objs.push(o);select(o)};
+let maxT=10,outW=0,outH=0,resSel='Preview size',musicFile=null,simOn=false,sculpting=false,bounce=.5,brush='Raise',brR=1.5,brS=.15,cur='Layout',hist=[],fut=[],camKeys=[],pts=null,pkind='Sparks',spin=0,smooth=true,lastText='Cultural Musings',objs=[],sel=null,box=null,theta=.8,phi=1,dist=12,playing=false,time=0,last=performance.now(),rec=null;
+const shapes={Cube:d=>new THREE.BoxGeometry(2,2,2,d,d,d),Sphere:d=>new THREE.SphereGeometry(1.2,d*2,d),Cone:d=>new THREE.ConeGeometry(1,2,d*2,d),Cylinder:d=>new THREE.CylinderGeometry(1,1,2,d*2,d),Torus:d=>new THREE.TorusGeometry(1,.4,d,d*3),Plane:d=>new THREE.PlaneGeometry(4,4,d,d)};
+const tabs={Layout:layout,Outliner:outliner,Shading:shading,Modifiers:modifiers,Lighting:lighting,Effects:effects,Sculpt:sculptTab,Physics:physics,Animation:animation,Render:render};
+for(const n in tabs){const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>open(n);$('tabs').append(b)}
+function el(tag,text,fn){const e=document.createElement(tag);if(text)e.textContent=text;if(fn)e.onclick=fn;return e}
+function num(label,get,set,step=.1){const l=el('label');const i=el('input');i.type='number';i.step=step;i.style.width='5em';i.value=(+get()).toFixed(2);i.onchange=()=>{snap();set(+i.value||0)};l.append(label+' ',i,' ');return l}
+function open(n){cur=n;$('panel').replaceChildren();$('panel').append(el('button','Undo',undo),' ',el('button','Redo',redo),el('hr'));tabs[n]($('panel'))}
+function pick(p,fn){if(!sel){p.append(el('p','Click an object in the picture, or add one in Layout.'));return false}return true}
+function layout(p){
+ for(const n in shapes)p.append(el('button','Add '+n,()=>{reg(makeShape(n));open('Layout')}),' ');
+
+ const tx=el('input');tx.value=lastText;const tc=el('input');tc.type='color';tc.value='#ffd36b';
+ p.append(el('hr'),tx,tc,el('button','Add 3D text',()=>{lastText=tx.value||'Text';reg(makeText(lastText,tc.value));open('Layout')}),el('br'));
+ const f=el('input');f.type='file';f.accept='.obj';f.onchange=async()=>{if(f.files[0]){try{reg(parseOBJ(await f.files[0].text()))}catch{$('msg').textContent='Could not read that OBJ file.'}open('Layout')}};
+ p.append(el('label','Import OBJ model '),f,el('br'),el('button','Add point light',()=>{reg(makeLight());open('Layout')}));
+ if(!pick(p))return;
+ const o=sel;p.append(el('hr'));
+ ['x','y','z'].forEach(a=>p.append(num('Move '+a.toUpperCase(),()=>o.position[a],v=>o.position[a]=v)));p.append(el('br'));
+ ['x','y','z'].forEach(a=>p.append(num('Turn '+a.toUpperCase()+'°',()=>o.rotation[a]*57.2958,v=>o.rotation[a]=v/57.2958,5)));p.append(el('br'));
+ ['x','y','z'].forEach(a=>p.append(num('Size '+a.toUpperCase(),()=>o.scale[a],v=>o.scale[a]=v)));p.append(el('br'),
+ el('button','Duplicate',()=>{snap();const c=o.clone();c.material=o.material.clone();c.userData={keys:[]};c.position.x+=2;sc.add(c);objs.push(c);select(c);open('Layout')}),' ',
+ el('button','Delete',()=>{snap();sc.remove(o);objs=objs.filter(x=>x!==o);select(null);open('Layout')}));
+}
+function shading(p){
+ if(!pick(p))return;
+ const ms=sel.isMesh?[sel.material]:sel.children.map(c=>c.material).filter(Boolean),m=ms[0],c=el('input');c.type='color';c.value='#'+m.color.getHexString();c.oninput=()=>ms.forEach(x=>x.color.set(c.value));
+ p.append(el('label','Colour '),c,el('br'));
+ if(m.isMeshStandardMaterial){
+  const pre={Gold:['#ffc94d',1,.25,1],Silver:['#d8dde6',1,.2,1],Glass:['#bfe8ff',0,.05,.35],Rubber:['#222222',0,.95,1],Neon:['#27ffb0',0,.5,1,'#27ffb0']};
+  for(const n in pre)p.append(el('button',n,()=>{const a=pre[n];snap();m.color.set(a[0]);m.metalness=a[1];m.roughness=a[2];m.transparent=a[3]<1;m.opacity=a[3];m.emissive.set(a[4]||'#000000');open('Shading')}),' ');
+  p.append(el('br'),num('Metal 0-1',()=>m.metalness,v=>m.metalness=Math.min(1,Math.max(0,v))),num('Rough 0-1',()=>m.roughness,v=>m.roughness=Math.min(1,Math.max(0,v))));
+  const w=el('input');w.type='checkbox';w.checked=m.wireframe;w.onchange=()=>m.wireframe=w.checked;const l=el('label');l.append(w,' Wireframe');
+  const t=el('input');t.type='file';t.accept='image/*';t.onchange=()=>{if(t.files[0]){m.map=new THREE.TextureLoader().load(URL.createObjectURL(t.files[0]));m.color.set('#ffffff');m.needsUpdate=true}};
+  p.append(el('br'),l,el('br'),el('label','Picture on surface '),t);
+ }
+}
+function lighting(p){
+ const c=el('input');c.type='color';c.value='#'+sun.color.getHexString();c.oninput=()=>sun.color.set(c.value);
+ const b=el('input');b.type='color';b.value='#'+sc.background.getHexString();b.oninput=()=>sc.background.set(b.value);
+ p.append(el('label','Light colour '),c,el('br'),num('Strength',()=>sun.intensity,v=>sun.intensity=v),el('br'),num('Light X',()=>sun.position.x,v=>sun.position.x=v),num('Light Y',()=>sun.position.y,v=>sun.position.y=v),num('Light Z',()=>sun.position.z,v=>sun.position.z=v),el('br'),num('Ambient',()=>amb.intensity,v=>amb.intensity=v),el('br'),el('label','Background '),b);
+}
+function effects(p){
+ const k=el('select'),c=el('input'),n=el('input'),fd=el('input'),fc=el('input'),sp=el('input');
+ ['Sparks','Snow','Petals'].forEach(x=>k.add(new Option(x)));c.type='color';c.value='#ffd36b';n.type='number';n.value=300;n.style.width='5em';
+ fc.type='color';fc.value='#'+sc.background.getHexString();fd.type='number';fd.step=.005;fd.value=sc.fog?sc.fog.density:0;fd.style.width='5em';sp.type='number';sp.step=.1;sp.value=spin;sp.style.width='5em';
+ p.append(el('b','Particles'),el('br'),k,c,el('label','Count '),n,el('button','Apply',()=>setParticles(k.value,c.value,Math.min(3000,+n.value||0))),el('button','Remove',()=>setParticles('Sparks','#fff',0)),el('hr'),
+  el('b','Fog'),el('br'),el('label','Thickness 0-0.1 '),fd,fc,el('button','Apply',()=>{sc.fog=+fd.value>0?new THREE.FogExp2(fc.value,+fd.value):null}),el('hr'),
+  el('b','Turntable'),el('br'),el('label','Camera spin speed '),sp,el('button','Apply',()=>spin=+sp.value||0));
+}
+function setParticles(kind,color,n){
+ if(pts){sc.remove(pts);pts=null}if(!n)return;pkind=kind;
+ const a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=(Math.random()-.5)*30;a[i*3+1]=Math.random()*14;a[i*3+2]=(Math.random()-.5)*30}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));
+ pts=new THREE.Points(g,new THREE.PointsMaterial({color,size:kind==='Petals'?.35:.12,transparent:true,opacity:.9}));sc.add(pts);
+}
+function stepParticles(dt){
+ if(!pts)return;const a=pts.geometry.attributes.position,up=pkind==='Sparks';
+ for(let i=0;i<a.count;i++){
+  let y=a.getY(i)+(up?2:-1.2)*dt;if(y>14)y=0;if(y<0)y=14;
+  a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(time*2+i)*dt*.6);
+ }
+ a.needsUpdate=true;
+}
+function animation(p){
+ const t=el('input');t.type='range';t.min=0;t.max=maxT;t.step=.1;t.value=time;t.oninput=()=>{playing=false;time=+t.value;apply()};
+ p.append(el('label','Time (s) '),t,el('br'),el('button','Play',()=>{playing=true;last=performance.now()}),' ',el('button','Pause',()=>playing=false),' ',el('button','Back to start',()=>{playing=false;time=0;t.value=0;apply()}),el('hr'));
+ p.append(el('b','Camera'),' ',el('button','Add camera keyframe',()=>{camKeys=camKeys.filter(a=>Math.abs(a.t-time)>.05);camKeys.push({t:time,v:[theta,phi,dist]});camKeys.sort((a,b)=>a.t-b.t);$('msg').textContent='Camera keyframes: '+camKeys.length}),' ',el('button','Clear camera keys',()=>{camKeys=[];$('msg').textContent='Camera keys cleared.'}),el('hr'));
+ const sm=el('input');sm.type='checkbox';sm.checked=smooth;sm.onchange=()=>smooth=sm.checked;const sl=el('label');sl.append(sm,' Smooth motion');p.append(sl);
+ if(!pick(p))return;
+ p.append(el('button','Add keyframe at this time',()=>{const k=sel.userData.keys.filter(a=>Math.abs(a.t-time)>.05);k.push({t:time,p:sel.position.toArray(),r:[sel.rotation.x,sel.rotation.y,sel.rotation.z],s:sel.scale.toArray()});k.sort((a,b)=>a.t-b.t);sel.userData.keys=k;$('msg').textContent=`Keyframes on this object: ${k.length}`}),' ',el('button','Clear keyframes',()=>{sel.userData.keys=[];$('msg').textContent='Keyframes cleared.'}));
+ p.append(el('p','Move the object, set the time, add a keyframe; repeat at other times, then press Play.'));
+}
+function render(p){
+ const rs=el('select');['Preview size','1280x720','1920x1080'].forEach(x=>rs.add(new Option(x)));rs.value=resSel;
+ rs.onchange=()=>{resSel=rs.value;const q=rs.value.match(/(\d+)x(\d+)/);outW=q?+q[1]:0;outH=q?+q[2]:0};
+ const mu=el('input');mu.type='file';mu.accept='audio/*';mu.onchange=()=>musicFile=mu.files[0]||null;
+ p.append(el('label','Picture size '),rs,el('br'),num('Animation length (s)',()=>maxT,v=>maxT=Math.min(60,Math.max(1,v)),1),el('br'),el('label','Music for video '),mu,el('hr'),
+  el('button','Save picture (PNG)',()=>savePng(false)),' ',el('button','Save with transparent background',()=>savePng(true)),el('br'),el('button','Save project',saveProject),' ',loadBox(),el('br'),
+  el('button','Render animation (video)',async()=>{
+   if(rec||!window.MediaRecorder)return $('msg').textContent='Rendering is not available now. Try Chrome or Edge.';
+   const stream=cv.captureStream(30);let ac=null;
+   if(musicFile){try{ac=new AudioContext();const d=ac.createMediaStreamDestination(),b=ac.createBufferSource();b.buffer=await ac.decodeAudioData(await musicFile.arrayBuffer());b.loop=true;b.connect(d);d.stream.getAudioTracks().forEach(t=>stream.addTrack(t));b.start()}catch{if(ac)ac.close();ac=null;$('msg').textContent='Music could not be used; rendering without it.'}}
+   const parts=[];rec=new MediaRecorder(stream);rec.ondataavailable=e=>parts.push(e.data);
+   rec.onstop=()=>{save(URL.createObjectURL(new Blob(parts,{type:rec.mimeType})),'3d.'+(rec.mimeType.includes('mp4')?'mp4':'webm'));rec=null;playing=false;if(ac)ac.close();$('msg').textContent='Saved.'};
+   time=0;playing=true;last=performance.now();rec.start();$('msg').textContent='Rendering '+maxT+' seconds…';setTimeout(()=>rec&&rec.stop(),maxT*1000);
+  }));
+}
+function savePng(t){
+ const bg=sc.background,bv=box?box.visible:0;grid.visible=false;if(box)box.visible=false;if(t)sc.background=null;
+ r.render(sc,cam);const u=cv.toDataURL('image/png');sc.background=bg;grid.visible=true;if(box)box.visible=!!bv;save(u,'3d.png');
+}
+function saveProject(){
+ const list=objs.filter(o=>!['obj','Terrain'].includes(o.userData.kind)).map(o=>{const m=o.isMesh?o.material:null;return{kind:o.userData.kind,text:o.userData.text,col:o.userData.col,p:o.position.toArray(),r:[o.rotation.x,o.rotation.y,o.rotation.z],s:o.scale.toArray(),c:m&&m.color?m.color.getHex():null,me:m&&m.metalness,ro:m&&m.roughness,keys:o.userData.keys}});
+ save(URL.createObjectURL(new Blob([JSON.stringify({list,camKeys,bg:sc.background.getHex()})],{type:'application/json'})),'project.json');
+ if(objs.some(o=>['obj','Terrain'].includes(o.userData.kind)))$('msg').textContent='Saved. Imported OBJ models and terrain are not stored in the project file.';
+}
+function loadBox(){
+ const f=el('input');f.type='file';f.accept='.json';
+ f.onchange=async()=>{try{
+  const d=JSON.parse(await f.files[0].text());objs.forEach(o=>sc.remove(o));objs=[];select(null);
+  for(const q of d.list){
+   const o=q.kind==='text'?makeText(q.text,q.col):q.kind==='light'?makeLight():makeShape(q.kind);
+   o.position.fromArray(q.p);o.rotation.set(...q.r);o.scale.fromArray(q.s);
+   if(o.isMesh&&q.c!=null&&o.material.color){o.material.color.setHex(q.c);if(q.me!=null&&o.material.isMeshStandardMaterial){o.material.metalness=q.me;o.material.roughness=q.ro}}
+   reg(o);o.userData.keys=q.keys||[];
+  }
+  select(null);camKeys=d.camKeys||[];sc.background.setHex(d.bg);$('msg').textContent='Project loaded.';
+ }catch{$('msg').textContent='Could not read that project file.'}};
+ const l=el('label','Open project ');l.append(f);return l;
+}
+const ease=x=>smooth?x*x*(3-2*x):x;
+const save=(u,n)=>{const a=document.createElement('a');a.href=u;a.download=n;a.click()};
+function select(o){sel=o;if(box){sc.remove(box);box=null}if(o){box=new THREE.BoxHelper(o,0xffffff);sc.add(box)}}
+function apply(){
+ if(camKeys.length>=2){const k=camKeys,i=k.findIndex(a=>a.t>time),a=i<0?k[k.length-1]:k[Math.max(0,i-1)],b=i<0?a:k[i],q=a===b?0:ease((time-a.t)/(b.t-a.t));[theta,phi,dist]=a.v.map((v,j)=>v+(b.v[j]-v)*q)}
+ for(const o of objs){const k=o.userData.keys;if(k.length<2)continue;
+  const i=k.findIndex(a=>a.t>time),a=i<0?k[k.length-1]:k[Math.max(0,i-1)],b=i<0?a:k[i],q=a===b?0:ease((time-a.t)/(b.t-a.t));
+  const mix=(x,y)=>x.map((v,j)=>v+(y[j]-v)*q),P=mix(a.p,b.p),R=mix(a.r,b.r),S=mix(a.s,b.s);
+  o.position.fromArray(P);o.rotation.set(...R);o.scale.fromArray(S);}
+}
+function makeShape(n){
+ const m=new THREE.Mesh(shapes[n](16),new THREE.MeshStandardMaterial({color:0xd9a441,side:THREE.DoubleSide}));
+ m.position.y=n==='Plane'?0:1.2;if(n==='Plane')m.rotation.x=-Math.PI/2;m.castShadow=m.receiveShadow=true;m.userData.kind=n;m.userData.mods={detail:16,twist:0,taper:0,wave:0,noise:0};return m;
+}
+function makeLight(){
+ const m=new THREE.Mesh(new THREE.SphereGeometry(.2,12,8),new THREE.MeshBasicMaterial({color:0xfff2b0}));
+ m.add(new THREE.PointLight(0xffe0a0,1.2,40));m.position.set(0,3,0);m.userData.kind='light';return m;
+}
+function makeText(text,color){
+ const c=document.createElement('canvas');c.width=1024;c.height=256;const x=c.getContext('2d');
+ x.font='bold 150px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle=color;x.fillText(text,512,128,980);
+ const tex=new THREE.CanvasTexture(c),g=new THREE.Group();
+ for(let i=0;i<14;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(6,1.5),new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:.4,side:THREE.DoubleSide,color:new THREE.Color().setScalar(i?.45:1)}));m.position.z=-i*.04;g.add(m)}
+ g.position.y=1.5;g.userData.kind='text';g.userData.text=text;g.userData.col=color;return g;
+}
+function parseOBJ(t){
+ const v=[],pos=[];
+ for(const l of t.split('\n')){const a=l.trim().split(/\s+/);
+  if(a[0]==='v')v.push(a.slice(1,4).map(Number));
+  if(a[0]==='f'){const ix=a.slice(1).map(q=>{const n=parseInt(q);return n<0?v.length+n:n-1});for(let i=1;i<ix.length-1;i++)[ix[0],ix[i],ix[i+1]].forEach(j=>{if(!v[j])throw 0;pos.push(...v[j])})}}
+ if(!pos.length)throw 0;
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();g.computeBoundingBox();
+ const sz=new THREE.Vector3(),c=new THREE.Vector3();g.boundingBox.getSize(sz);g.boundingBox.getCenter(c);
+ const k=3/(Math.max(sz.x,sz.y,sz.z)||1);g.translate(-c.x,-c.y,-c.z);g.scale(k,k,k);
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xcccccc,side:THREE.DoubleSide}));m.castShadow=m.receiveShadow=true;m.position.y=1.5;m.userData.kind='obj';return m;
+}
+const state=()=>({list:[...objs],d:objs.map(o=>({o,p:o.position.toArray(),r:[o.rotation.x,o.rotation.y,o.rotation.z],s:o.scale.toArray(),v:o.visible,g:o.geometry,c:o.material&&o.material.color?o.material.color.getHex():null}))});
+function snap(){hist.push(state());if(hist.length>50)hist.shift();fut=[]}
+function restore(st){
+ objs.forEach(o=>sc.remove(o));objs=[...st.list];objs.forEach(o=>sc.add(o));
+ for(const d of st.d){d.o.position.fromArray(d.p);d.o.rotation.set(...d.r);d.o.scale.fromArray(d.s);d.o.visible=d.v;if(d.g)d.o.geometry=d.g;if(d.c!=null)d.o.material.color.setHex(d.c)}
+ select(null);
+}
+const undo=()=>{if(!hist.length)return;fut.push(state());restore(hist.pop());open(cur)};
+const redo=()=>{if(!fut.length)return;hist.push(state());restore(fut.pop());open(cur)};
+function outliner(p){
+ if(!objs.length)p.append(el('p','No objects yet.'));
+ objs.forEach((o,i)=>{
+  const row=el('div'),b=el('button',(o.userData.name||o.userData.kind||'Object')+' '+(i+1),()=>{select(o);open('Outliner')});
+  if(o===sel)b.style.fontWeight='bold';
+  row.append(b,' ',el('button',o.visible?'Hide':'Show',()=>{snap();o.visible=!o.visible;open('Outliner')}),' ',el('button','Rename',()=>{const n=prompt('New name',o.userData.name||'');if(n!==null){o.userData.name=n;open('Outliner')}}),' ',el('button','Delete',()=>{snap();sc.remove(o);objs=objs.filter(x=>x!==o);if(sel===o)select(null);open('Outliner')}));
+  p.append(row);
+ });
+}
+function rebuild(o){
+ const m=o.userData.mods,g=shapes[o.userData.kind](m.detail),a=g.attributes.position;
+ for(let i=0;i<a.count;i++){
+  let x=a.getX(i),y=a.getY(i),z=a.getZ(i);
+  if(m.taper){const f=1-m.taper/100*((y+1)/2);x*=f;z*=f}
+  if(m.twist){const t=y*m.twist*Math.PI/180,c=Math.cos(t),n=Math.sin(t);[x,z]=[x*c-z*n,x*n+z*c]}
+  if(m.wave)y+=Math.sin(x*3+z)*m.wave;
+  if(m.noise){const h=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453;y+=(h-Math.floor(h)-.5)*m.noise}
+  a.setXYZ(i,x,y,z);
+ }
+ g.computeVertexNormals();o.geometry=g;
+}
+function modifiers(p){
+ if(!pick(p))return;const o=sel,m=o.userData.mods;
+ if(!m)return p.append(el('p','Modifiers work on the basic shapes (cube, sphere, cone, cylinder, torus, plane).'));
+ const set=k=>v=>{m[k]=v;rebuild(o)};
+ p.append(num('Detail 2-48',()=>m.detail,v=>{m.detail=Math.min(48,Math.max(2,Math.round(v)));rebuild(o)},1),el('br'),num('Twist °',()=>m.twist,set('twist'),10),el('br'),num('Taper %',()=>m.taper,set('taper'),10),el('br'),num('Wave',()=>m.wave,set('wave'),.05),el('br'),num('Noise',()=>m.noise,set('noise'),.05),el('hr'));
+ let n=3,sp=3;
+ p.append(num('Copies',()=>n,v=>n=Math.min(50,Math.max(2,Math.round(v))),1),num('Spacing',()=>sp,v=>sp=v),el('button','Make row of copies',()=>{
+  snap();for(let i=1;i<n;i++){const c=o.clone();c.material=o.material.clone();c.userData.keys=[];c.position.x+=i*sp;sc.add(c);objs.push(c)}open('Modifiers')}),el('br'),
+  el('button','Mirror copy (left-right)',()=>{snap();const c=o.clone();c.material=o.material.clone();c.userData.keys=[];c.position.x=-o.position.x;c.scale.x=-o.scale.x;sc.add(c);objs.push(c);open('Modifiers')}));
+}
+function makeTerrain(){
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(16,16,96,96),new THREE.MeshStandardMaterial({color:0x6b8f4e,side:THREE.DoubleSide}));
+ m.rotation.x=-Math.PI/2;m.castShadow=m.receiveShadow=true;m.userData.kind='Terrain';return m;
+}
+function sculpt(e,start){
+ const t=objs.filter(o=>o.userData.kind==='Terrain'&&o.visible);if(!t.length)return false;
+ const b=cv.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-((e.clientY-b.top)/b.height*2-1)},cam);
+ const h=rc.intersectObjects(t)[0];if(!h)return false;
+ if(start){snap();sculpting=true;cv.setPointerCapture(e.pointerId)}
+ const o=h.object,q=o.worldToLocal(h.point.clone()),a=o.geometry.attributes.position;
+ for(let i=0;i<a.count;i++){
+  const d=Math.hypot(a.getX(i)-q.x,a.getY(i)-q.y);if(d>brR)continue;
+  const f=Math.cos(d/brR*Math.PI/2)**2*brS;let z=a.getZ(i);
+  z=brush==='Raise'?z+f:brush==='Lower'?z-f:z+(q.z-z)*Math.min(1,f*3);a.setZ(i,z);
+ }
+ a.needsUpdate=true;o.geometry.computeVertexNormals();o.geometry.computeBoundingSphere();return true;
+}
+function sculptTab(p){
+ const m=el('select');['Raise','Lower','Flatten'].forEach(x=>m.add(new Option(x)));m.value=brush;m.onchange=()=>brush=m.value;
+ p.append(el('button','Add terrain',()=>{reg(makeTerrain());open('Sculpt')}),el('br'),el('label','Brush '),m,el('br'),num('Radius',()=>brR,v=>brR=Math.max(.2,v)),el('br'),num('Strength',()=>brS,v=>brS=Math.max(.01,v),.05),el('p','Drag on the terrain to sculpt it. Drag outside the terrain to turn the view.'));
+}
+function physics(p){
+ p.append(num('Bounce 0-1',()=>bounce,v=>bounce=Math.min(1,Math.max(0,v))),el('br'));
+ if(sel){const c=el('input');c.type='checkbox';c.checked=!!sel.userData.phys;c.onchange=()=>sel.userData.phys=c.checked;const l=el('label');l.append(c,' This object falls with gravity');p.append(l)}
+ else p.append(el('p','Select an object to make it fall.'));
+ p.append(el('br'),el('button','Start',()=>{objs.forEach(o=>{if(o.userData.phys&&!simOn){o.userData.home=o.position.toArray()}o.userData.vy=0});simOn=true}),' ',el('button','Stop',()=>simOn=false),' ',
+  el('button','Reset',()=>{simOn=false;objs.forEach(o=>{if(o.userData.home)o.position.fromArray(o.userData.home);o.userData.vy=0})}),
+  el('p','Objects fall onto the ground and bounce. They do not collide with each other or with terrain yet.'));
+}
+function stepPhysics(dt){
+ for(const o of objs){
+  if(!o.userData.phys)continue;
+  o.userData.vy=(o.userData.vy||0)-9.8*dt;o.position.y+=o.userData.vy*dt;
+  const b=new THREE.Box3().setFromObject(o);
+  if(b.min.y<0){o.position.y-=b.min.y;o.userData.vy=Math.abs(o.userData.vy)*bounce;if(o.userData.vy<.6)o.userData.vy=0}
+ }
+}
+// orbit camera and picking
+let drag=null,moved=0;
+cv.onpointerdown=e=>{if(cur==='Sculpt'&&sculpt(e,true))return;drag=[e.clientX,e.clientY];moved=0;cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(sculpting){sculpt(e);return}if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];moved+=Math.abs(dx)+Math.abs(dy);theta-=dx*.01;phi=Math.min(3,Math.max(.1,phi-dy*.01));drag=[e.clientX,e.clientY]};
+cv.onpointerup=e=>{if(sculpting){sculpting=false;return}drag=null;if(moved<5){const b=cv.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-((e.clientY-b.top)/b.height*2-1)},cam);const h=rc.intersectObjects(objs.filter(x=>x.visible),true)[0];let o=h&&h.object;while(o&&!objs.includes(o))o=o.parent;select(o||null);open(['Animation','Shading','Modifiers','Outliner','Physics','Sculpt'].includes(cur)?cur:'Layout')}};
+cv.onwheel=e=>{e.preventDefault();dist=Math.min(60,Math.max(3,dist*(1+Math.sign(e.deltaY)*.1)))};
+function loop(now){
+ const dt=Math.min(.1,(now-last)/1000);if(spin&&!drag)theta+=spin*dt;stepParticles(dt);if(simOn)stepPhysics(dt);grid.visible=!rec;if(box)box.visible=!rec;
+ if(playing){time+=(now-last)/1000;if(time>maxT)time=0;apply()}last=now;
+ cam.position.set(dist*Math.sin(phi)*Math.sin(theta),dist*Math.cos(phi),dist*Math.sin(phi)*Math.cos(theta));cam.lookAt(0,1,0);
+ const w=outW||cv.clientWidth||800,h=outW?outH:Math.round(w*.625);if(cv.width!==w||cv.height!==h){r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+ if(box)box.update();r.render(sc,cam);requestAnimationFrame(loop);
+}
+open('Layout');requestAnimationFrame(loop);
+})();
+</script>
+</section>
+<!-- ===== end of Video Studio ===== -->
 </body>
 </html>
