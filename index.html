@@ -7697,8 +7697,8 @@ async function play(record){
 $('play').onclick=()=>play(false);$('render').onclick=()=>play(true);$('stop').onclick=halt;
 })();
 </script>
-</script>
 
+<div id="cmroot" style="display:none">
 <!-- ===== Cultural Musings Video Studio: all parts in one, with menu bar. Paste it just before the closing body tag. ===== -->
 
 <!-- ===== Menu bar ===== -->
@@ -8430,7 +8430,56 @@ open('Layout');requestAnimationFrame(loop);
 })();
 </script>
 </section>
+
 <!-- ===== end of Video Studio ===== -->
+</div>
+
+<script>
+(()=>{
+const root=document.getElementById('cmroot');if(!root)return;
+const stopWords=['Research Studio','Formula bar','Originality Check','Library (offline)','Auto-Align'];
+let panel=null,showOld=false,tries=0,lastFind=0;
+const bar=document.createElement('div');bar.id='cmswitch';bar.style.cssText='padding:6px 10px;text-align:right';
+const btn=document.createElement('button');btn.type='button';btn.onclick=()=>{showOld=!showOld;apply()};bar.append(btn);
+function find(){
+ lastFind=Date.now();
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n,el=null;
+ while(n=w.nextNode()){
+  const t=n.parentElement&&n.parentElement.tagName;
+  if(n.nodeValue.includes('Project Bin')&&!root.contains(n)&&t!=='SCRIPT'&&t!=='STYLE'&&t!=='TEMPLATE'){el=n.parentElement;break}
+ }
+ if(!el)return null;
+ let p=el;
+ while(p.parentElement&&p.parentElement!==document.body){
+  const text=p.parentElement.textContent;
+  if(stopWords.some(s=>text.includes(s)))break;
+  p=p.parentElement;
+ }
+ return p;
+}
+function apply(){
+ if(!panel)return;
+ btn.textContent=showOld?'Back to the new Video Studio':'Show the original editor';
+ for(const c of [...panel.children]){
+  if(c===root||c===bar)continue;
+  if(showOld){c.style.removeProperty('display')}else{c.style.setProperty('display','none','important')}
+ }
+ root.style.display=showOld?'none':'';
+}
+function mount(){
+ if(!panel||!panel.isConnected){panel=null;if(Date.now()-lastFind<5000)return false;panel=find()}
+ if(!panel)return false;
+ if(root.parentElement!==panel)panel.append(bar,root);
+ apply();return true;
+}
+mount();
+const timer=setInterval(()=>{
+ if(mount()){clearInterval(timer);return}
+ if(++tries>25){clearInterval(timer);if(!panel)root.style.display=''}
+},800);
+let wait=0;
+new MutationObserver(()=>{clearTimeout(wait);wait=setTimeout(()=>{if(panel&&panel.isConnected)apply();else if(tries>25&&Date.now()-lastFind>5000)mount()},500)}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
-
